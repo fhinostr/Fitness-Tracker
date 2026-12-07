@@ -1,0 +1,441 @@
+import React from 'react';
+import {
+  Award,
+  Calendar,
+  CheckCircle2,
+  Crown,
+  Dumbbell,
+  Flame,
+  HeartPulse,
+  Play,
+  Shield,
+  Star,
+  Target,
+  TrendingUp,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import { getPhaseForWeek } from '../data/programData';
+import {
+  DayWorkout,
+  SplitVariant,
+  WeeklyProgressionResult,
+} from '../types/workout';
+import { getDayCalendarLabel, TodayProgramContext } from '../utils/calendar';
+import { AchievementBadge, GamificationSummary } from '../utils/gamification';
+
+interface DashboardHomeProps {
+  splitVariant: SplitVariant;
+  selectedWeek: number;
+  weekDays: DayWorkout[];
+  currentDay: DayWorkout;
+  currentDayProgress: {
+    totalRequired: number;
+    verifiedRequired: number;
+    completedSets: number;
+    totalSets: number;
+    isDayComplete: boolean;
+    percent: number;
+  };
+  todayContext: TodayProgramContext;
+  gamification: GamificationSummary;
+  progressionAudit: WeeklyProgressionResult[];
+  getDayProgress: (day: DayWorkout) => {
+    totalRequired: number;
+    verifiedRequired: number;
+    isDayComplete: boolean;
+  };
+  onSelectSplit: (split: SplitVariant) => void;
+  onSelectWeek: (week: number) => void;
+  onSelectDay: (dayNumber: number) => void;
+  onJumpToToday: () => void;
+  onStartWorkout: () => void;
+}
+
+function renderSmallBadgeIcon(key: AchievementBadge['iconKey']) {
+  switch (key) {
+    case 'zap':
+      return <Zap size={15} />;
+    case 'flame':
+      return <Flame size={15} />;
+    case 'shield':
+      return <Shield size={15} />;
+    case 'trophy':
+      return <Trophy size={15} />;
+    case 'target':
+      return <Target size={15} />;
+    case 'heart':
+      return <HeartPulse size={15} />;
+    case 'crown':
+      return <Crown size={15} />;
+    case 'dumbbell':
+      return <Dumbbell size={15} />;
+    case 'calendar':
+      return <Calendar size={15} />;
+    case 'trending':
+      return <TrendingUp size={15} />;
+    case 'award':
+      return <Award size={15} />;
+    case 'star':
+      return <Star size={15} />;
+  }
+}
+
+export const DashboardHome: React.FC<DashboardHomeProps> = ({
+  splitVariant,
+  selectedWeek,
+  weekDays,
+  currentDay,
+  currentDayProgress,
+  todayContext,
+  gamification,
+  progressionAudit,
+  getDayProgress,
+  onSelectSplit,
+  onSelectWeek,
+  onSelectDay,
+  onJumpToToday,
+  onStartWorkout,
+}) => {
+  const phase = getPhaseForWeek(selectedWeek);
+  const currentCal = getDayCalendarLabel(
+    todayContext.programStartMondayIso,
+    currentDay.week_number,
+    currentDay.day_number,
+    splitVariant
+  );
+  const isTodaySelected = currentCal.isoDate === todayContext.todayIso;
+
+  // XP Ring SVG
+  const radius = 48;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset =
+    circumference - (gamification.levelProgressPct / 100) * circumference;
+
+  // Group heatmap cells into 8 rows
+  const weeksHeatmap: Record<number, typeof gamification.heatmapCells> = {};
+  for (const cell of gamification.heatmapCells) {
+    if (!weeksHeatmap[cell.week]) weeksHeatmap[cell.week] = [];
+    weeksHeatmap[cell.week].push(cell);
+  }
+
+  return (
+    <div className="dashboard-clean">
+      {/* 1. GAMIFIED PROGRESS CARD (Clean, Punchy, Zero Clutter) */}
+      <section className="dash-card hero-progress-card">
+        <div className="hero-progress-top">
+          <div className="xp-ring-box">
+            <svg width="114" height="114" viewBox="0 0 114 114">
+              <circle
+                cx="57"
+                cy="57"
+                r={radius}
+                className="ring-track"
+                strokeWidth="9"
+                fill="none"
+              />
+              <circle
+                cx="57"
+                cy="57"
+                r={radius}
+                className="ring-fill"
+                strokeWidth="9"
+                fill="none"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+                strokeLinecap="round"
+                transform="rotate(-90 57 57)"
+              />
+            </svg>
+            <div className="ring-inner-text">
+              <span className="ring-lv">LV.{gamification.currentRank.level}</span>
+              <span className="ring-pct">{gamification.levelProgressPct}%</span>
+            </div>
+          </div>
+
+          <div className="hero-progress-meta">
+            <span className="eyebrow-red">ATHLETE RANK</span>
+            <h2 className="rank-headline">{gamification.currentRank.title}</h2>
+
+            <div className="xp-inline-row">
+              <span className="xp-now">
+                {gamification.totalXp.toLocaleString()} XP
+              </span>
+              {gamification.nextRank && (
+                <span className="xp-next">
+                  / {gamification.nextRank.minXp.toLocaleString()} XP
+                </span>
+              )}
+            </div>
+
+            <div className="clean-xp-bar">
+              <div
+                className="clean-xp-fill"
+                style={{ width: `${gamification.levelProgressPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="hero-stat-strip">
+          <div className="hero-stat-box">
+            <Flame size={16} className="text-red" />
+            <div>
+              <div className="stat-num">{gamification.currentStreakDays}d</div>
+              <div className="stat-lbl">Streak</div>
+            </div>
+          </div>
+          <div className="hero-stat-box">
+            <CheckCircle2 size={16} className="text-white" />
+            <div>
+              <div className="stat-num">
+                {gamification.completedDaysCount}/{gamification.totalProgramDays}
+              </div>
+              <div className="stat-lbl">Days</div>
+            </div>
+          </div>
+          <div className="hero-stat-box">
+            <Trophy size={16} className="text-red" />
+            <div>
+              <div className="stat-num">
+                {gamification.unlockedAchievementsCount}/
+                {gamification.achievements.length}
+              </div>
+              <div className="stat-lbl">Trophies</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. CURRENT SPLIT · PHASE · WEEK & DAY + START WORKOUT CTA */}
+      <section className="dash-card plan-focus-card">
+        {/* Split Switcher */}
+        <div className="plan-row-between">
+          <span className="section-micro-label">CURRENT SPLIT</span>
+          {!isTodaySelected && (
+            <button
+              type="button"
+              className="today-reset-link"
+              onClick={onJumpToToday}
+            >
+              Jump to Today ({todayContext.weekdayShort})
+            </button>
+          )}
+        </div>
+
+        <div className="split-pills-row">
+          {(
+            [
+              { id: 'PPL_UL_5DAY', label: '5-Day PPL-UL' },
+              { id: 'BENCH_2DAY', label: '2-Day Bench' },
+              { id: 'UL_UL_4DAY', label: '4-Day Upper/Lower' },
+            ] as Array<{ id: SplitVariant; label: string }>
+          ).map((sp) => (
+            <button
+              key={sp.id}
+              type="button"
+              className={`clean-pill ${splitVariant === sp.id ? 'active' : ''}`}
+              onClick={() => onSelectSplit(sp.id)}
+            >
+              {sp.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Week & Phase Selector */}
+        <div className="plan-row-between" style={{ marginTop: 6 }}>
+          <span className="section-micro-label">
+            PHASE {phase.number}: {phase.short_name.toUpperCase()}
+          </span>
+          <span className="section-micro-value">WEEK {selectedWeek} OF 8</span>
+        </div>
+
+        <div className="week-chips-strip">
+          {Array.from({ length: 8 }, (_, idx) => {
+            const w = idx + 1;
+            const isCur = w === selectedWeek;
+            const isCalWk = w === todayContext.activeWeek;
+            return (
+              <button
+                key={w}
+                type="button"
+                className={`wk-chip ${isCur ? 'active' : ''} ${
+                  isCalWk ? 'is-cal-wk' : ''
+                }`}
+                onClick={() => onSelectWeek(w)}
+              >
+                W{w}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Day Selector Pills */}
+        <div className="day-chips-strip">
+          {weekDays.map((d) => {
+            const cal = getDayCalendarLabel(
+              todayContext.programStartMondayIso,
+              d.week_number,
+              d.day_number,
+              splitVariant
+            );
+            const prog = getDayProgress(d);
+            const isCur = d.day_number === currentDay.day_number;
+            const isToday = cal.isoDate === todayContext.todayIso;
+
+            return (
+              <button
+                key={d.session_id}
+                type="button"
+                className={`day-chip ${isCur ? 'active' : ''} ${
+                  prog.isDayComplete ? 'done' : ''
+                }`}
+                onClick={() => onSelectDay(d.day_number)}
+              >
+                <span className="day-chip-name">{cal.weekdayShort}</span>
+                <span className="day-chip-num">{cal.shortDate.split(' ')[1]}</span>
+                {isToday && <span className="today-dot" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Day Summary & Big Workout Button */}
+        <div className="today-workout-callout">
+          <div className="callout-info">
+            <div className="callout-day-line">
+              <span>
+                {currentCal.weekdayName.toUpperCase()} · {currentCal.shortDate}
+              </span>
+              {isTodaySelected && <span className="live-today-tag">TODAY</span>}
+            </div>
+            <h3 className="callout-workout-title">{currentDay.title}</h3>
+            <div className="callout-meta">
+              {currentDayProgress.verifiedRequired}/
+              {currentDayProgress.totalRequired} exercises ·{' '}
+              {currentDayProgress.completedSets}/{currentDayProgress.totalSets}{' '}
+              sets done
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="primary-workout-cta"
+            onClick={onStartWorkout}
+          >
+            <Play size={18} fill="currentColor" />
+            <span>
+              {currentDayProgress.isDayComplete
+                ? 'REVIEW WORKOUT'
+                : currentDayProgress.completedSets > 0
+                ? 'CONTINUE WORKOUT'
+                : 'START WORKOUT'}
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* 3. ROAD TO 275 LBS & CONSISTENCY MATRIX (Compact Visuals) */}
+      <div className="dash-two-col">
+        <section className="dash-card">
+          <div className="plan-row-between">
+            <span className="section-micro-label">BENCH ROAD TO 275 LBS</span>
+            <span className="section-micro-value">
+              {gamification.passedProgressionWeeks}/8 STAGES
+            </span>
+          </div>
+          <div className="stages-mini-grid">
+            {progressionAudit.map((st) => (
+              <button
+                key={st.week}
+                type="button"
+                className={`stage-tile ${st.allSetsVerified ? 'cleared' : ''} ${
+                  st.week === selectedWeek ? 'selected' : ''
+                }`}
+                onClick={() => {
+                  onSelectWeek(st.week);
+                  onSelectDay(st.week === 8 && splitVariant === 'PPL_UL_5DAY' ? 5 : 1);
+                }}
+              >
+                <span className="stage-wk">W{st.week}</span>
+                <span className="stage-lbs">{st.prescribedWeightLbs}</span>
+                <span className="stage-reps">
+                  {st.prescribedSets}×{st.prescribedReps}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="dash-card">
+          <div className="plan-row-between">
+            <span className="section-micro-label">8-WEEK HABIT GRID</span>
+            <span className="section-micro-value">
+              {gamification.completedDaysCount} CLEARED
+            </span>
+          </div>
+          <div className="clean-habit-grid">
+            {Object.entries(weeksHeatmap).map(([wk, cells]) => (
+              <div key={wk} className="habit-row">
+                <span className="habit-wk-lbl">W{wk}</span>
+                <div className="habit-squares">
+                  {cells.map((c) => {
+                    const lv = c.isComplete
+                      ? 3
+                      : c.completionRatio >= 0.5
+                      ? 2
+                      : c.completionRatio > 0
+                      ? 1
+                      : 0;
+                    return (
+                      <button
+                        key={`${c.week}_${c.dayNumber}`}
+                        type="button"
+                        className={`habit-sq sq-lv-${lv} ${
+                          c.isToday ? 'sq-today' : ''
+                        }`}
+                        title={`W${c.week} ${c.weekdayShort}: ${c.title}`}
+                        onClick={() => {
+                          onSelectWeek(c.week);
+                          onSelectDay(c.dayNumber);
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* 4. COMPACT TROPHY STRIP */}
+      <section className="dash-card">
+        <div className="plan-row-between">
+          <span className="section-micro-label">TROPHIES</span>
+          <span className="section-micro-value">
+            {gamification.unlockedAchievementsCount}/
+            {gamification.achievements.length} UNLOCKED
+          </span>
+        </div>
+        <div className="compact-trophies-grid">
+          {gamification.achievements.map((b) => (
+            <div
+              key={b.id}
+              className={`compact-trophy ${b.unlocked ? 'unlocked' : ''}`}
+              title={`${b.title}: ${b.description}`}
+            >
+              <div className="ct-icon">{renderSmallBadgeIcon(b.iconKey)}</div>
+              <div className="ct-meta">
+                <div className="ct-title">{b.title}</div>
+                <div className="ct-sub">
+                  {b.unlocked ? `+${b.xpBonus} XP ✓` : b.progressLabel}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+};

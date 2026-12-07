@@ -1,13 +1,13 @@
 {
   "name": "Bench 275 · Workout Tracker",
   "short_name": "Bench 275",
-  "description": "Personalized 8-Week Bench Press Peaking & Daily Workout Tracker",
+  "description": "8-Week Bench Press Peaking & Daily Workout Tracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#070708",
+  "theme_color": "#070708",
   "icons": [
     {
       "src": "./icon-192.png",

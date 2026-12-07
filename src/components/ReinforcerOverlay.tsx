@@ -21,12 +21,11 @@ interface ReinforcerOverlayProps {
 }
 
 const CONFETTI_COLORS = [
-  '#10b981',
-  '#3b82f6',
-  '#f59e0b',
-  '#a855f7',
-  '#06b6d4',
-  '#34d399',
+  '#ef233c',
+  '#ffffff',
+  '#dc2626',
+  '#e4e4e7',
+  '#ff3b56',
 ];
 
 export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
