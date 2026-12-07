@@ -18,15 +18,23 @@ import {
   Table2,
   Timer,
   TrendingUp,
+  Trophy,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { AnalyticsView } from './components/AnalyticsView';
 import { CardioCard } from './components/CardioCard';
 import { ExerciseCard } from './components/ExerciseCard';
+import { GamifiedDashboard } from './components/GamifiedDashboard';
 import { MasterScheduleView } from './components/MasterScheduleView';
 import {
   BeforeInstallPromptEvent,
   PhoneInstallModal,
 } from './components/PhoneInstallModal';
+import {
+  GamifiedHudStrip,
+  ReinforcerOverlay,
+} from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import {
   getPhaseForWeek,
@@ -36,8 +44,9 @@ import {
 import { useWorkoutStore } from './hooks/useWorkoutStore';
 import { SplitVariant } from './types/workout';
 import { getDayCalendarLabel } from './utils/calendar';
+import { computeGamificationSummary } from './utils/gamification';
 
-type ActiveTab = 'workout' | 'schedule' | 'analytics';
+type ActiveTab = 'workout' | 'gamified' | 'schedule' | 'analytics';
 
 export const App: React.FC = () => {
   const {
@@ -65,6 +74,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('workout');
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
   const [autoStartTimer, setAutoStartTimer] = useState<boolean>(true);
+  const [soundFxEnabled, setSoundFxEnabled] = useState<boolean>(true);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] =
@@ -98,6 +108,16 @@ export const App: React.FC = () => {
   const currentDayProgress = getDayProgress(currentDay);
   const progressionAudit = getWeeklyProgressionAudit();
   const currentWeekAudit = progressionAudit[state.selectedWeek - 1];
+
+  const gamification = computeGamificationSummary({
+    splitVariant: state.splitVariant,
+    exercisesState: state.exercises,
+    cardioState: state.cardio,
+    progressionAudit,
+    todayContext,
+    selectedWeek: state.selectedWeek,
+    getDayProgress,
+  });
 
   // Live "Today" recognized workout from the program
   const todayWeekDays = getWeekWorkouts(
@@ -198,7 +218,20 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab('workout')}
             >
               <CalendarDays size={16} />
-              <span>Daily Workouts</span>
+              <span>Workouts</span>
+            </button>
+            <button
+              type="button"
+              className={`main-tab main-tab-gamified ${
+                activeTab === 'gamified' ? 'active' : ''
+              }`}
+              onClick={() => setActiveTab('gamified')}
+            >
+              <Trophy size={16} />
+              <span>Rewards & XP</span>
+              <span className="tab-lv-pill">
+                Lv.{gamification.currentRank.level}
+              </span>
             </button>
             <button
               type="button"
@@ -206,7 +239,7 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab('schedule')}
             >
               <Table2 size={16} />
-              <span>8-Week Schedule</span>
+              <span>Schedule</span>
             </button>
             <button
               type="button"
@@ -214,7 +247,7 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab('analytics')}
             >
               <BarChart3 size={16} />
-              <span>Progress & Ledger</span>
+              <span>Analytics</span>
             </button>
           </nav>
 
@@ -239,6 +272,19 @@ export const App: React.FC = () => {
             >
               <Smartphone size={15} />
               <span>Phone App</span>
+            </button>
+
+            <button
+              type="button"
+              className={`icon-btn ${soundFxEnabled ? 'icon-btn-sound' : ''}`}
+              onClick={() => setSoundFxEnabled((v) => !v)}
+              title={
+                soundFxEnabled
+                  ? 'Reward Sound FX ON (conditioned reinforcer chimes)'
+                  : 'Reward Sound FX Muted'
+              }
+            >
+              {soundFxEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
             </button>
 
             <button
@@ -299,6 +345,12 @@ export const App: React.FC = () => {
       </header>
 
       <main className="main-container">
+        {/* Persistent Conditioned-Reinforcer XP & Streak Bar */}
+        <GamifiedHudStrip
+          gamification={gamification}
+          onOpenDashboard={() => setActiveTab('gamified')}
+        />
+
         {/* Live Today & Scheduled Workout Recognition Banner */}
         <section className="today-recognition-banner">
           <div className="today-banner-left">
@@ -645,6 +697,18 @@ export const App: React.FC = () => {
           </>
         )}
 
+        {activeTab === 'gamified' && (
+          <GamifiedDashboard
+            gamification={gamification}
+            progressionAudit={progressionAudit}
+            onJumpToSession={handleJumpToSession}
+            onJumpToToday={() => {
+              jumpToToday();
+              setActiveTab('workout');
+            }}
+          />
+        )}
+
         {activeTab === 'schedule' && (
           <MasterScheduleView
             exercisesState={state.exercises}
@@ -667,6 +731,11 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
+      <ReinforcerOverlay
+        gamification={gamification}
+        soundEnabled={soundFxEnabled}
+      />
 
       <RestTimerBar
         timer={activeTimer}
