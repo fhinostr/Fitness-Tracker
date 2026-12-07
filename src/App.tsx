@@ -12,6 +12,7 @@ import {
   Flame,
   Moon,
   RotateCcw,
+  Smartphone,
   Sparkles,
   Sun,
   Table2,
@@ -22,6 +23,10 @@ import { AnalyticsView } from './components/AnalyticsView';
 import { CardioCard } from './components/CardioCard';
 import { ExerciseCard } from './components/ExerciseCard';
 import { MasterScheduleView } from './components/MasterScheduleView';
+import {
+  BeforeInstallPromptEvent,
+  PhoneInstallModal,
+} from './components/PhoneInstallModal';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import {
   getPhaseForWeek,
@@ -61,6 +66,26 @@ export const App: React.FC = () => {
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
   const [autoStartTimer, setAutoStartTimer] = useState<boolean>(true);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
+  const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(false);
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleNativeInstall = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+    setPhoneModalOpen(false);
+  };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', state.theme);
@@ -205,6 +230,16 @@ export const App: React.FC = () => {
               <option value="BENCH_2DAY">2-Day Bench Protocol Only</option>
               <option value="UL_UL_4DAY">4-Day Upper / Lower Split</option>
             </select>
+
+            <button
+              type="button"
+              className="phone-install-pill"
+              onClick={() => setPhoneModalOpen(true)}
+              title="Install Bench 275 on your iPhone or Android"
+            >
+              <Smartphone size={15} />
+              <span>Phone App</span>
+            </button>
 
             <button
               type="button"
@@ -636,6 +671,13 @@ export const App: React.FC = () => {
       <RestTimerBar
         timer={activeTimer}
         onClose={() => setActiveTimer(null)}
+      />
+
+      <PhoneInstallModal
+        open={phoneModalOpen}
+        onClose={() => setPhoneModalOpen(false)}
+        installPrompt={installPrompt}
+        onTriggerNativeInstall={handleNativeInstall}
       />
     </div>
   );
