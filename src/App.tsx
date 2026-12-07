@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
+  CalendarCheck2,
   CalendarDays,
   CheckCheck,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   Flame,
   Moon,
   RotateCcw,
+  Sparkles,
   Sun,
   Table2,
   Timer,
@@ -28,15 +30,19 @@ import {
 } from './data/programData';
 import { useWorkoutStore } from './hooks/useWorkoutStore';
 import { SplitVariant } from './types/workout';
+import { getDayCalendarLabel } from './utils/calendar';
 
 type ActiveTab = 'workout' | 'schedule' | 'analytics';
 
 export const App: React.FC = () => {
   const {
     state,
+    todayContext,
     setSplitVariant,
     setSelectedWeek,
     setSelectedDay,
+    setProgramStartDate,
+    jumpToToday,
     toggleTheme,
     getDefaultSetState,
     toggleVerifyExercise,
@@ -67,6 +73,29 @@ export const App: React.FC = () => {
   const currentDayProgress = getDayProgress(currentDay);
   const progressionAudit = getWeeklyProgressionAudit();
   const currentWeekAudit = progressionAudit[state.selectedWeek - 1];
+
+  // Live "Today" recognized workout from the program
+  const todayWeekDays = getWeekWorkouts(
+    state.splitVariant,
+    todayContext.activeWeek
+  );
+  const todayScheduledWorkout =
+    todayWeekDays.find(
+      (d) => d.day_number === todayContext.scheduledDayNumber
+    ) ?? todayWeekDays[0];
+  const todayHeadlineExercise =
+    todayScheduledWorkout.exercises.find((e) => e.is_primary_bench) ??
+    todayScheduledWorkout.exercises.find((e) => e.category !== 'warmup') ??
+    todayScheduledWorkout.exercises[0];
+  const isViewingTodayWorkout =
+    state.selectedWeek === todayContext.activeWeek &&
+    currentDay.day_number === todayContext.scheduledDayNumber;
+  const currentDayCalendar = getDayCalendarLabel(
+    todayContext.programStartMondayIso,
+    currentDay.week_number,
+    currentDay.day_number,
+    state.splitVariant
+  );
 
   const handleStartTimer = (exerciseName: string, durationSeconds: number) => {
     setActiveTimer({
@@ -235,6 +264,77 @@ export const App: React.FC = () => {
       </header>
 
       <main className="main-container">
+        {/* Live Today & Scheduled Workout Recognition Banner */}
+        <section className="today-recognition-banner">
+          <div className="today-banner-left">
+            <div className="today-live-chip">
+              <span className="live-pulse-dot" />
+              <span>TODAY · {todayContext.formattedFullDate.toUpperCase()}</span>
+            </div>
+            <div className="today-recognized-headline">
+              <CalendarCheck2 size={18} className="icon-blue" />
+              <span>
+                Today’s Program Workout:{' '}
+                <strong>
+                  Week {todayContext.activeWeek} · {todayContext.weekdayName} —{' '}
+                  {todayScheduledWorkout.title}
+                </strong>
+              </span>
+            </div>
+            <div className="today-recognized-sub">
+              {todayContext.statusNote ? (
+                todayContext.statusNote
+              ) : todayHeadlineExercise ? (
+                <>
+                  Key Focus: <strong>{todayHeadlineExercise.name}</strong> (
+                  {todayHeadlineExercise.sets_summary} ·{' '}
+                  {todayHeadlineExercise.load_summary}) ·{' '}
+                  {todayScheduledWorkout.exercises.length}{' '}
+                  {todayScheduledWorkout.exercises.length === 1
+                    ? 'item'
+                    : 'exercises'}{' '}
+                  scheduled
+                </>
+              ) : (
+                todayScheduledWorkout.subtitle
+              )}
+            </div>
+          </div>
+
+          <div className="today-banner-right">
+            <label className="start-monday-picker" title="Week 1 Monday start date">
+              <span>Week 1 Monday</span>
+              <input
+                type="date"
+                value={todayContext.programStartMondayIso}
+                onChange={(e) => setProgramStartDate(e.target.value)}
+              />
+            </label>
+
+            {isViewingTodayWorkout && activeTab === 'workout' ? (
+              <span className="viewing-today-pill">
+                <Sparkles size={14} />
+                Viewing Today’s Workout
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="jump-today-btn"
+                onClick={() => {
+                  jumpToToday();
+                  setActiveTab('workout');
+                }}
+              >
+                <CalendarCheck2 size={15} />
+                <span>
+                  Open Today ({todayContext.weekdayShort} ·{' '}
+                  {todayScheduledWorkout.title})
+                </span>
+              </button>
+            )}
+          </div>
+        </section>
+
         {activeTab === 'workout' && (
           <>
             {/* Finance-Tracker Style KPI Summary Cards */}
@@ -327,6 +427,7 @@ export const App: React.FC = () => {
                 {Array.from({ length: 8 }, (_, idx) => {
                   const w = idx + 1;
                   const isSelected = state.selectedWeek === w;
+                  const isCurrentCalendarWeek = todayContext.activeWeek === w;
                   const ratio = getWeekCompletionRatio(w);
                   const phaseTag =
                     w <= 4 ? 'P1 · Accum' : w <= 7 ? 'P2 · Intens' : 'P3 · Peak';
@@ -341,7 +442,12 @@ export const App: React.FC = () => {
                       onClick={() => setSelectedWeek(w)}
                     >
                       <div className="week-pill-top">
-                        <span className="week-pill-num">Week {w}</span>
+                        <span className="week-pill-num">
+                          Week {w}
+                          {isCurrentCalendarWeek && (
+                            <span className="current-wk-dot" title="Current week" />
+                          )}
+                        </span>
                         {ratio.complete ? (
                           <CheckCircle2 size={13} className="icon-emerald" />
                         ) : (
@@ -350,7 +456,9 @@ export const App: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <span className="week-pill-phase">{phaseTag}</span>
+                      <span className="week-pill-phase">
+                        {isCurrentCalendarWeek ? `This Week · ${phaseTag}` : phaseTag}
+                      </span>
                     </button>
                   );
                 })}
@@ -365,6 +473,13 @@ export const App: React.FC = () => {
               {weekDays.map((day) => {
                 const prog = getDayProgress(day);
                 const isSelected = day.day_number === currentDay.day_number;
+                const cal = getDayCalendarLabel(
+                  todayContext.programStartMondayIso,
+                  day.week_number,
+                  day.day_number,
+                  state.splitVariant
+                );
+                const isTodayCard = cal.isoDate === todayContext.todayIso;
 
                 return (
                   <button
@@ -372,11 +487,16 @@ export const App: React.FC = () => {
                     type="button"
                     className={`day-card ${isSelected ? 'active' : ''} ${
                       prog.isDayComplete ? 'day-complete' : ''
-                    } ${day.is_rest_day ? 'day-rest' : ''}`}
+                    } ${day.is_rest_day ? 'day-rest' : ''} ${
+                      isTodayCard ? 'day-is-today' : ''
+                    }`}
                     onClick={() => setSelectedDay(day.day_number)}
                   >
                     <div className="day-card-top">
-                      <span className="day-number-tag">{day.day_label}</span>
+                      <span className="day-number-tag">
+                        {cal.weekdayShort} · {cal.shortDate}
+                        {isTodayCard && <span className="today-mini-badge">TODAY</span>}
+                      </span>
                       {prog.isDayComplete ? (
                         <span className="day-status-done">
                           <CheckCircle2 size={14} /> Done
@@ -389,11 +509,12 @@ export const App: React.FC = () => {
                     </div>
                     <div className="day-card-title">{day.title}</div>
                     <div className="day-card-foot">
-                      {day.max_duration_minutes ? (
-                        <span>&le; {day.max_duration_minutes}m</span>
-                      ) : (
-                        <span>Recovery</span>
-                      )}
+                      <span>
+                        {day.day_label} ·{' '}
+                        {day.max_duration_minutes
+                          ? `<= ${day.max_duration_minutes}m`
+                          : 'Recovery'}
+                      </span>
                       {day.cardio && <span className="cardio-dot">+ Cardio</span>}
                     </div>
                   </button>
@@ -406,8 +527,12 @@ export const App: React.FC = () => {
               <div className="session-banner-info">
                 <div className="session-meta-row">
                   <span className="session-week-tag">
-                    Week {currentDay.week_number} · {currentDay.day_label}
+                    Week {currentDay.week_number} · {currentDayCalendar.weekdayName} (
+                    {currentDayCalendar.shortDate}) · {currentDay.day_label}
                   </span>
+                  {currentDayCalendar.isoDate === todayContext.todayIso && (
+                    <span className="today-session-badge">TODAY’S WORKOUT</span>
+                  )}
                   {currentDay.max_duration_minutes && (
                     <span className="session-constraint-tag">
                       <Clock size={12} /> Target &le; {currentDay.max_duration_minutes}{' '}

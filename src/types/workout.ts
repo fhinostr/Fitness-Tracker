@@ -124,6 +124,8 @@ export interface WorkoutStoreState {
   splitVariant: SplitVariant;
   selectedWeek: number;
   selectedDay: number;
+  programStartDate: string; // ISO YYYY-MM-DD (Monday of Week 1)
+  lastAutoSyncedDate?: string; // ISO YYYY-MM-DD so each new day auto-opens today's workout
   theme: 'dark' | 'light';
   exercises: Record<string, ExerciseVerification>;
   cardio: Record<string, CardioVerification>;

@@ -17,37 +17,93 @@ import {
   WorkoutStoreState,
 } from '../types/workout';
 
+import {
+  getMondayOfWeek,
+  getTodayProgramContext,
+  parseLocalIsoDate,
+  toLocalIsoDate,
+} from '../utils/calendar';
+
 const STORAGE_KEY = 'bench275_workout_tracker_v1';
 
-const DEFAULT_STATE: WorkoutStoreState = {
-  splitVariant: 'PPL_UL_5DAY',
-  selectedWeek: 1,
-  selectedDay: 1,
-  theme: 'dark',
-  exercises: {},
-  cardio: {},
-  sessionNotes: {},
-};
+function createDefaultState(): WorkoutStoreState {
+  const now = new Date();
+  const mondayIso = toLocalIsoDate(getMondayOfWeek(now));
+  const ctx = getTodayProgramContext(mondayIso, 'PPL_UL_5DAY', now);
+  return {
+    splitVariant: 'PPL_UL_5DAY',
+    selectedWeek: ctx.activeWeek,
+    selectedDay: ctx.scheduledDayNumber,
+    programStartDate: ctx.programStartMondayIso,
+    lastAutoSyncedDate: ctx.todayIso,
+    theme: 'dark',
+    exercises: {},
+    cardio: {},
+    sessionNotes: {},
+  };
+}
 
 function loadInitialState(): WorkoutStoreState {
+  const defaults = createDefaultState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
+    if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<WorkoutStoreState>;
+    const split = parsed.splitVariant ?? defaults.splitVariant;
+    const startDate = parsed.programStartDate ?? defaults.programStartDate;
+    const todayCtx = getTodayProgramContext(startDate, split, new Date());
+
+    // Whenever the app opens on a new calendar day (or has never synced a date yet),
+    // automatically open today's scheduled Week & Day workout!
+    const shouldAutoSyncToToday = parsed.lastAutoSyncedDate !== todayCtx.todayIso;
+
     return {
-      ...DEFAULT_STATE,
+      ...defaults,
       ...parsed,
+      splitVariant: split,
+      programStartDate: todayCtx.programStartMondayIso,
+      selectedWeek: shouldAutoSyncToToday
+        ? todayCtx.activeWeek
+        : parsed.selectedWeek ?? todayCtx.activeWeek,
+      selectedDay: shouldAutoSyncToToday
+        ? todayCtx.scheduledDayNumber
+        : parsed.selectedDay ?? todayCtx.scheduledDayNumber,
+      lastAutoSyncedDate: todayCtx.todayIso,
       exercises: parsed.exercises ?? {},
       cardio: parsed.cardio ?? {},
       sessionNotes: parsed.sessionNotes ?? {},
     };
   } catch {
-    return DEFAULT_STATE;
+    return defaults;
   }
 }
 
 export function useWorkoutStore() {
   const [state, setState] = useState<WorkoutStoreState>(loadInitialState);
+  const [nowDate, setNowDate] = useState<Date>(() => new Date());
+
+  // Refresh live date once per minute so leaving the app open across midnight updates Today automatically
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const current = new Date();
+      setNowDate(current);
+      setState((prev) => {
+        const ctx = getTodayProgramContext(
+          prev.programStartDate,
+          prev.splitVariant,
+          current
+        );
+        if (prev.lastAutoSyncedDate === ctx.todayIso) return prev;
+        return {
+          ...prev,
+          selectedWeek: ctx.activeWeek,
+          selectedDay: ctx.scheduledDayNumber,
+          lastAutoSyncedDate: ctx.todayIso,
+        };
+      });
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     try {
@@ -57,11 +113,26 @@ export function useWorkoutStore() {
     }
   }, [state]);
 
+  const todayContext = getTodayProgramContext(
+    state.programStartDate,
+    state.splitVariant,
+    nowDate
+  );
+
   const setSplitVariant = useCallback((splitVariant: SplitVariant) => {
     setState((prev) => {
-      const days = getWeekWorkouts(splitVariant, prev.selectedWeek);
-      const safeDay = Math.min(prev.selectedDay, days.length);
-      return { ...prev, splitVariant, selectedDay: safeDay };
+      const ctx = getTodayProgramContext(
+        prev.programStartDate,
+        splitVariant,
+        new Date()
+      );
+      return {
+        ...prev,
+        splitVariant,
+        selectedWeek: ctx.activeWeek,
+        selectedDay: ctx.scheduledDayNumber,
+        lastAutoSyncedDate: ctx.todayIso,
+      };
     });
   }, []);
 
@@ -75,6 +146,41 @@ export function useWorkoutStore() {
 
   const setSelectedDay = useCallback((selectedDay: number) => {
     setState((prev) => ({ ...prev, selectedDay }));
+  }, []);
+
+  const setProgramStartDate = useCallback((rawIsoDate: string) => {
+    if (!rawIsoDate) return;
+    setState((prev) => {
+      const mondayIso = toLocalIsoDate(
+        getMondayOfWeek(parseLocalIsoDate(rawIsoDate))
+      );
+      const ctx = getTodayProgramContext(mondayIso, prev.splitVariant, new Date());
+      return {
+        ...prev,
+        programStartDate: ctx.programStartMondayIso,
+        selectedWeek: ctx.activeWeek,
+        selectedDay: ctx.scheduledDayNumber,
+        lastAutoSyncedDate: ctx.todayIso,
+      };
+    });
+  }, []);
+
+  const jumpToToday = useCallback(() => {
+    const current = new Date();
+    setNowDate(current);
+    setState((prev) => {
+      const ctx = getTodayProgramContext(
+        prev.programStartDate,
+        prev.splitVariant,
+        current
+      );
+      return {
+        ...prev,
+        selectedWeek: ctx.activeWeek,
+        selectedDay: ctx.scheduledDayNumber,
+        lastAutoSyncedDate: ctx.todayIso,
+      };
+    });
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -495,9 +601,12 @@ export function useWorkoutStore() {
 
   return {
     state,
+    todayContext,
     setSplitVariant,
     setSelectedWeek,
     setSelectedDay,
+    setProgramStartDate,
+    jumpToToday,
     toggleTheme,
     getDefaultSetState,
     toggleVerifyExercise,
