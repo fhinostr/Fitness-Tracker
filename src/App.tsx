@@ -34,10 +34,9 @@ export const App: React.FC = () => {
     getRecommendedSetWeightLbs,
     getDefaultSetState,
     setExerciseSubstitution,
-    toggleVerifyExercise,
-    toggleSetCompleted,
+    completeExercise,
+    completeCardio,
     updateSetField,
-    toggleVerifyCardio,
     updateCardioField,
     resetAllProgress,
     getDayProgress,
@@ -47,7 +46,6 @@ export const App: React.FC = () => {
   // Opens directly on the Dashboard!
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
-  const [autoStartTimer, setAutoStartTimer] = useState<boolean>(true);
   const [soundFxEnabled, setSoundFxEnabled] = useState<boolean>(true);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(false);
@@ -164,9 +162,13 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className={`icon-btn ${autoStartTimer ? 'icon-btn-active' : ''}`}
-              onClick={() => setAutoStartTimer((v) => !v)}
-              title={autoStartTimer ? 'Auto Rest Timer ON' : 'Auto Rest Timer OFF'}
+              className={`icon-btn ${activeTimer ? 'icon-btn-active' : ''}`}
+              onClick={() =>
+                activeTimer
+                  ? setActiveTimer(null)
+                  : handleStartTimer(currentDay.title, 120)
+              }
+              title="Start / Dismiss 2m Rest Timer"
             >
               <Timer size={15} />
             </button>
@@ -234,13 +236,11 @@ export const App: React.FC = () => {
             getRecommendedSetWeightLbs={getRecommendedSetWeightLbs}
             getDefaultSetState={getDefaultSetState}
             onSetSubstitution={setExerciseSubstitution}
-            onToggleVerifyExercise={toggleVerifyExercise}
-            onToggleSet={toggleSetCompleted}
+            onCompleteExercise={completeExercise}
             onUpdateSetField={updateSetField}
-            onToggleVerifyCardio={toggleVerifyCardio}
+            onCompleteCardio={completeCardio}
             onUpdateCardioField={updateCardioField}
             onStartRestTimer={handleStartTimer}
-            autoStartTimer={autoStartTimer}
             onBackToDashboard={() => setActiveTab('dashboard')}
           />
         )}

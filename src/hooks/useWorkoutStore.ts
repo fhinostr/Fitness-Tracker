@@ -299,6 +299,77 @@ export function useWorkoutStore() {
     []
   );
 
+  // Automatically verify/complete an exercise when the user hits Next / Finish
+  const completeExercise = useCallback((exercise: ExercisePrescription) => {
+    setState((prev) => {
+      const existing = prev.exercises[exercise.id];
+      const sub = prev.substitutions[exercise.id];
+      const now = new Date().toISOString();
+
+      const updatedSets: Record<number, LoggedSetState> = {
+        ...(existing?.sets ?? {}),
+      };
+
+      for (const s of exercise.sets) {
+        const recWeight = computeRecommendedSetLbs(exercise, s.set_index, sub);
+        const cur = updatedSets[s.set_index];
+        updatedSets[s.set_index] = {
+          actual_weight_lbs:
+            cur?.actual_weight_lbs !== undefined && cur.actual_weight_lbs !== ''
+              ? cur.actual_weight_lbs
+              : recWeight != null
+              ? String(recWeight)
+              : '',
+          actual_reps:
+            cur?.actual_reps !== undefined && cur.actual_reps !== ''
+              ? cur.actual_reps
+              : String(s.target_reps_max || s.target_reps_min),
+          completed: true,
+          completed_at: cur?.completed_at ?? now,
+        };
+      }
+
+      return {
+        ...prev,
+        exercises: {
+          ...prev.exercises,
+          [exercise.id]: {
+            ...existing,
+            verified: true,
+            verified_at: existing?.verified_at ?? now,
+            sets: updatedSets,
+          },
+        },
+      };
+    });
+  }, []);
+
+  const completeCardio = useCallback((cardio: CardioPrescription) => {
+    setState((prev) => {
+      const existing = prev.cardio[cardio.id];
+      return {
+        ...prev,
+        cardio: {
+          ...prev.cardio,
+          [cardio.id]: {
+            verified: true,
+            verified_at: existing?.verified_at ?? new Date().toISOString(),
+            modality:
+              existing?.modality ??
+              (cardio.zone === 'Zone2' ? 'Step Climber' : 'HIIT Intervals'),
+            duration_minutes:
+              existing?.duration_minutes ?? String(cardio.duration_minutes),
+            avg_hr_bpm:
+              existing?.avg_hr_bpm ??
+              (cardio.hr_target_bpm
+                ? String(cardio.hr_target_bpm[0] + 7)
+                : '134'),
+          },
+        },
+      };
+    });
+  }, []);
+
   // Toggle entire exercise verification (1-click "Verify Completed")
   const toggleVerifyExercise = useCallback(
     (exercise: ExercisePrescription) => {
@@ -701,6 +772,8 @@ export function useWorkoutStore() {
     getRecommendedSetWeightLbs,
     getDefaultSetState,
     setExerciseSubstitution,
+    completeExercise,
+    completeCardio,
     toggleVerifyExercise,
     toggleSetCompleted,
     updateSetField,

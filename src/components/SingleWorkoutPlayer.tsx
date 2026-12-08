@@ -2,10 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeftRight,
   Check,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Circle,
   HeartPulse,
   RotateCcw,
   Timer,
@@ -41,22 +39,20 @@ interface SingleWorkoutPlayerProps {
     exercise: ExercisePrescription,
     sub: ExerciseSubstitution | null
   ) => void;
-  onToggleVerifyExercise: (exercise: ExercisePrescription) => void;
-  onToggleSet: (exercise: ExercisePrescription, setIndex: number) => boolean;
+  onCompleteExercise: (exercise: ExercisePrescription) => void;
   onUpdateSetField: (
     exercise: ExercisePrescription,
     setIndex: number,
     field: 'actual_weight_lbs' | 'actual_reps',
     value: string
   ) => void;
-  onToggleVerifyCardio: (cardio: CardioPrescription) => void;
+  onCompleteCardio: (cardio: CardioPrescription) => void;
   onUpdateCardioField: (
     cardio: CardioPrescription,
     field: 'modality' | 'duration_minutes' | 'avg_hr_bpm',
     value: string
   ) => void;
   onStartRestTimer: (exerciseName: string, seconds: number) => void;
-  autoStartTimer: boolean;
   onBackToDashboard: () => void;
 }
 
@@ -101,13 +97,11 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   getRecommendedSetWeightLbs,
   getDefaultSetState,
   onSetSubstitution,
-  onToggleVerifyExercise,
-  onToggleSet,
+  onCompleteExercise,
   onUpdateSetField,
-  onToggleVerifyCardio,
+  onCompleteCardio,
   onUpdateCardioField,
   onStartRestTimer,
-  autoStartTimer,
   onBackToDashboard,
 }) => {
   const hasCardio = Boolean(day.cardio);
@@ -152,30 +146,30 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === totalSteps - 1;
 
-  const handleSetToggle = (
-    exercise: ExercisePrescription,
-    setIdx: number,
-    isWarmup?: boolean
-  ) => {
-    const becameDone = onToggleSet(exercise, setIdx);
-    if (
-      becameDone &&
-      autoStartTimer &&
-      exercise.category !== 'recovery' &&
-      !isWarmup &&
-      exercise.rest_seconds >= 30
-    ) {
-      onStartRestTimer(effectiveName, exercise.rest_seconds);
+  // Hitting NEXT (or FINISH) automatically verifies & saves the exercise!
+  const handleNextOrFinishExercise = (exercise: ExercisePrescription) => {
+    onCompleteExercise(exercise);
+    if (isLast) {
+      window.setTimeout(() => {
+        onBackToDashboard();
+      }, 280);
+    } else {
+      setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
     }
   };
 
-  const handleVerifyAndAdvance = (exercise: ExercisePrescription) => {
-    const alreadyVerified = exercisesState[exercise.id]?.verified ?? false;
-    onToggleVerifyExercise(exercise);
-    if (!alreadyVerified && !isLast) {
-      window.setTimeout(() => {
-        setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
-      }, 240);
+  const handleNextOrFinishCardio = (cardio: CardioPrescription) => {
+    onCompleteCardio(cardio);
+    window.setTimeout(() => {
+      onBackToDashboard();
+    }, 280);
+  };
+
+  const handleSkipOptional = () => {
+    if (isLast) {
+      onBackToDashboard();
+    } else {
+      setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
     }
   };
 
@@ -243,7 +237,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             exercisesState[activeExercise.id]?.verified ? 'is-verified' : ''
           }`}
         >
-          {/* OVERLAY SUBSTITUTE MODAL INSIDE CARD (Never pushes screen height!) */}
+          {/* OVERLAY SUBSTITUTE SHEET INSIDE CARD */}
           {swapOpen && (
             <div className="substitute-overlay-sheet">
               <div className="sub-overlay-header">
@@ -407,16 +401,11 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                     activeExercise,
                     s.set_index
                   );
-                  const isSetDone =
-                    exercisesState[activeExercise.id]?.sets?.[s.set_index]
-                      ?.completed ?? false;
                   return (
                     <button
                       key={s.set_index}
                       type="button"
-                      className={`rec-mini-pill ${
-                        isSetDone ? 'is-done' : ''
-                      }`}
+                      className="rec-mini-pill"
                       onClick={() => {
                         if (recLbs != null) {
                           onUpdateSetField(
@@ -441,15 +430,14 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             </div>
           )}
 
-          {/* AUTO-FITTING FLEX SET ROWS (Never Overflows Viewport!) */}
+          {/* AUTO-FITTING 4-COLUMN SET INPUT ROWS (Zero Per-Set Checkboxes!) */}
           {activeExercise.category !== 'recovery' ? (
             <div className="sets-flex-box">
-              <div className="sets-grid-head">
+              <div className="sets-grid-head four-cols">
                 <span>SET</span>
                 <span>TARGET</span>
-                <span>LBS</span>
+                <span>WEIGHT (LB)</span>
                 <span>REPS</span>
-                <span className="align-r">✓</span>
               </div>
 
               <div className="sets-rows-stack">
@@ -458,7 +446,6 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                   const logged =
                     ver?.sets?.[setRow.set_index] ??
                     getDefaultSetState(activeExercise, setRow.set_index);
-                  const isSetDone = logged.completed;
                   const recLbs = getRecommendedSetWeightLbs(
                     activeExercise,
                     setRow.set_index
@@ -467,7 +454,9 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                   return (
                     <div
                       key={setRow.set_index}
-                      className={`set-grid-row ${isSetDone ? 'row-done' : ''}`}
+                      className={`set-grid-row four-cols ${
+                        ver?.verified ? 'row-done' : ''
+                      }`}
                     >
                       <span className="set-badge-compact">
                         {shortSetLabel(setRow.label, setRow.set_index)}
@@ -511,25 +500,6 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                           )
                         }
                       />
-
-                      <div className="align-r">
-                        <button
-                          type="button"
-                          className={`set-check-compact ${
-                            isSetDone ? 'done' : ''
-                          }`}
-                          onClick={() =>
-                            handleSetToggle(
-                              activeExercise,
-                              setRow.set_index,
-                              setRow.is_warmup
-                            )
-                          }
-                          aria-label={`Verify ${setRow.label ?? `Set ${setRow.set_index}`}`}
-                        >
-                          <Check size={15} />
-                        </button>
-                      </div>
                     </div>
                   );
                 })}
@@ -541,8 +511,8 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             </div>
           )}
 
-          {/* FIXED BOTTOM ACTION ROW */}
-          <div className="player-bottom-controls">
+          {/* SIMPLE BOTTOM ACTION ROW: Prev | (Skip if Optional) | NEXT → (Auto-Verifies!) */}
+          <div className="player-bottom-auto">
             <button
               type="button"
               className="nav-step-btn"
@@ -553,52 +523,29 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               <span>Prev</span>
             </button>
 
-            <button
-              type="button"
-              className={`focus-verify-btn ${
-                exercisesState[activeExercise.id]?.verified ? 'verified' : ''
-              }`}
-              onClick={() => handleVerifyAndAdvance(activeExercise)}
-            >
-              {exercisesState[activeExercise.id]?.verified ? (
-                <>
-                  <CheckCircle2 size={17} />
-                  <span>VERIFIED ✓</span>
-                </>
-              ) : (
-                <>
-                  <Circle size={17} />
-                  <span>{isLast ? 'VERIFY' : 'VERIFY & NEXT'}</span>
-                </>
-              )}
-            </button>
-
-            {isLast ? (
+            {activeExercise.is_optional && (
               <button
                 type="button"
-                className="nav-step-btn finish-btn"
-                onClick={onBackToDashboard}
+                className="nav-step-btn skip-opt-btn"
+                onClick={handleSkipOptional}
               >
-                <span>Done</span>
-                <Check size={16} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="nav-step-btn"
-                onClick={() =>
-                  setStepIndex((i) => Math.min(totalSteps - 1, i + 1))
-                }
-              >
-                <span>Next</span>
-                <ChevronRight size={17} />
+                <span>Skip</span>
               </button>
             )}
+
+            <button
+              type="button"
+              className="focus-next-cta"
+              onClick={() => handleNextOrFinishExercise(activeExercise)}
+            >
+              <span>{isLast ? 'FINISH WORKOUT' : 'NEXT'}</span>
+              {isLast ? <Check size={18} /> : <ChevronRight size={18} />}
+            </button>
           </div>
         </div>
       )}
 
-      {/* SINGLE CARDIO STEP CARD — Also Locked Inside Single Screen */}
+      {/* SINGLE CARDIO STEP CARD — Also Auto-Verifies on Finish */}
       {activeCardio && (
         <div
           className={`single-focus-card ${
@@ -706,7 +653,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             </div>
           </div>
 
-          <div className="player-bottom-controls">
+          <div className="player-bottom-auto">
             <button
               type="button"
               className="nav-step-btn"
@@ -716,33 +663,23 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               <span>Prev</span>
             </button>
 
-            <button
-              type="button"
-              className={`focus-verify-btn ${
-                cardioState[activeCardio.id]?.verified ? 'verified' : ''
-              }`}
-              onClick={() => onToggleVerifyCardio(activeCardio)}
-            >
-              {cardioState[activeCardio.id]?.verified ? (
-                <>
-                  <CheckCircle2 size={17} />
-                  <span>VERIFIED ✓</span>
-                </>
-              ) : (
-                <>
-                  <Circle size={17} />
-                  <span>VERIFY CARDIO</span>
-                </>
-              )}
-            </button>
+            {activeCardio.is_optional && (
+              <button
+                type="button"
+                className="nav-step-btn skip-opt-btn"
+                onClick={handleSkipOptional}
+              >
+                <span>Skip</span>
+              </button>
+            )}
 
             <button
               type="button"
-              className="nav-step-btn finish-btn"
-              onClick={onBackToDashboard}
+              className="focus-next-cta"
+              onClick={() => handleNextOrFinishCardio(activeCardio)}
             >
-              <span>Done</span>
-              <Check size={16} />
+              <span>FINISH WORKOUT</span>
+              <Check size={18} />
             </button>
           </div>
         </div>

@@ -2444,3 +2444,64 @@ textarea {
     top: calc(52px + env(safe-area-inset-top, 0px));
   }
 }
+
+/* =========================================================================
+   4-COLUMN FRICTIONLESS SET INPUTS + AUTO-VERIFY ON NEXT
+   ========================================================================= */
+.sets-grid-head.four-cols,
+.set-grid-row.four-cols {
+  grid-template-columns: 44px 1fr 94px 78px;
+  gap: 8px;
+}
+
+.player-bottom-auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.skip-opt-btn {
+  color: var(--text-secondary);
+}
+
+.focus-next-cta {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 18px;
+  border-radius: 12px;
+  border: none;
+  background: var(--red-primary);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(239, 35, 60, 0.36);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.focus-next-cta:hover {
+  background: var(--red-bright);
+}
+
+.focus-next-cta:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 768px) {
+  .sets-grid-head.four-cols,
+  .set-grid-row.four-cols {
+    grid-template-columns: 38px 1fr 80px 66px;
+    gap: 6px;
+  }
+
+  .focus-next-cta {
+    padding: 11px 14px;
+    font-size: 0.9rem;
+  }
+}
