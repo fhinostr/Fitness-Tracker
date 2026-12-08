@@ -102,8 +102,15 @@ export const App: React.FC = () => {
     });
   };
 
+  useEffect(() => {
+    document.body.setAttribute('data-tab', activeTab);
+    return () => {
+      document.body.removeAttribute('data-tab');
+    };
+  }, [activeTab]);
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell mode-${activeTab}`}>
       {/* Ultra-Clean Top Header */}
       <header className="top-header">
         <div className="header-inner">

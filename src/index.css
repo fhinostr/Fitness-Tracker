@@ -1873,3 +1873,574 @@ textarea {
     grid-template-columns: 1fr 84px auto;
   }
 }
+
+/* =========================================================================
+   SINGLE-SCREEN LOCKED WORKOUT PLAYER LAYOUT (Zero Page Scroll on Phone!)
+   ========================================================================= */
+.player-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.player-session-tag {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-session-tag strong {
+  color: var(--white);
+}
+
+.player-compact-bar .stepper-pills-bar {
+  flex: 1;
+  justify-content: flex-end;
+  max-width: 320px;
+}
+
+.player-compact-bar .step-dot-pill {
+  height: 30px;
+  min-width: 30px;
+  max-width: 44px;
+  font-size: 0.75rem;
+}
+
+.single-focus-card {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Side-by-Side Hero: Motion Graph on Left + Exercise Meta on Right */
+.focus-hero-split {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 14px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.focus-hero-visual .exercise-visual-frame {
+  padding: 8px 10px 4px;
+}
+
+.focus-hero-visual .visual-equip-tag {
+  display: none;
+}
+
+.focus-hero-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.focus-hero-meta .focus-exercise-name {
+  font-size: 1.32rem;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.reset-sub-inline {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--red-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+}
+
+.hero-quick-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.quick-chip.chip-red {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--white);
+}
+
+.quick-chip.chip-timer {
+  cursor: pointer;
+}
+
+/* Compact Up-Top Recommended Set Weights Ribbon */
+.rec-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--red-border);
+  border-radius: 11px;
+  padding: 6px 9px;
+  flex-shrink: 0;
+}
+
+.rec-ribbon-lbl {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--red-primary);
+  white-space: nowrap;
+}
+
+.rec-ribbon-pills {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+  gap: 5px;
+}
+
+.rec-mini-pill {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 4px 5px;
+  color: var(--white);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.rec-mini-pill.is-done {
+  background: var(--red-soft);
+  border-color: var(--red-primary);
+}
+
+.rmp-set {
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.rmp-lbs {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* Auto-Fitting Set Grid Rows */
+.sets-flex-box {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sets-grid-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 72px 62px 38px;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.align-r {
+  text-align: right;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sets-rows-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 4px;
+}
+
+.set-grid-row {
+  flex: 1;
+  max-height: 46px;
+  min-height: 30px;
+  display: grid;
+  grid-template-columns: 44px 1fr 72px 62px 38px;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.set-grid-row.row-done {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+}
+
+.set-badge-compact {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.row-done .set-badge-compact {
+  color: var(--white);
+}
+
+.set-target-compact {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.set-input-compact {
+  width: 100%;
+  height: 100%;
+  max-height: 34px;
+  min-height: 26px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.set-input-compact:focus {
+  outline: none;
+  border-color: var(--red-primary);
+}
+
+.set-check-compact {
+  width: 32px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.set-check-compact.done {
+  background: var(--red-primary);
+  border-color: var(--red-primary);
+  color: var(--white);
+}
+
+.recovery-center-note {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.cardio-compact-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cardio-two-nums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Absolute Overlay Substitute Sheet Inside Card */
+.substitute-overlay-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(11, 11, 14, 0.98);
+  backdrop-filter: blur(10px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sub-overlay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--red-primary);
+  flex-shrink: 0;
+}
+
+.sub-overlay-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sub-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sub-options-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* =========================================================================
+   PHONE LOCKED VIEWPORT RULES (Workout View = Strictly 1 Screen, No Scroll!)
+   ========================================================================= */
+@media (max-width: 768px) {
+  html:has(body[data-tab='workout']),
+  body[data-tab='workout'] {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+
+  .app-shell.mode-workout {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Keep header on ONE compact row in Workout mode */
+  .app-shell.mode-workout .header-inner {
+    flex-wrap: nowrap;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .app-shell.mode-workout .brand-title {
+    display: none;
+  }
+
+  .app-shell.mode-workout .brand-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .app-shell.mode-workout .main-tabs {
+    order: 0;
+    width: auto;
+    flex: 1;
+    padding: 3px;
+  }
+
+  .app-shell.mode-workout .main-tab {
+    padding: 6px 8px;
+    font-size: 0.77rem;
+    gap: 5px;
+  }
+
+  .app-shell.mode-workout .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  /* Hide Phone install & Reset buttons while actively in Workout view to save horizontal space */
+  .app-shell.mode-workout .header-controls .icon-btn:nth-child(3),
+  .app-shell.mode-workout .header-controls .icon-btn:nth-child(4) {
+    display: none;
+  }
+
+  .app-shell.mode-workout .main-container {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .app-shell.mode-workout .player-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .player-compact-bar {
+    gap: 6px;
+  }
+
+  .player-session-tag {
+    font-size: 0.74rem;
+    max-width: 44%;
+  }
+
+  .player-compact-bar .step-dot-pill {
+    height: 26px;
+    min-width: 24px;
+    font-size: 0.7rem;
+  }
+
+  .app-shell.mode-workout .single-focus-card {
+    flex: 1;
+    min-height: 0;
+    padding: 10px;
+    gap: 7px;
+    justify-content: space-between;
+  }
+
+  /* Compact Side-by-Side Motion Visual + Title on Phone */
+  .focus-hero-split {
+    grid-template-columns: 128px 1fr;
+    gap: 10px;
+  }
+
+  .focus-hero-visual .exercise-visual-frame {
+    padding: 5px 6px 2px;
+    border-radius: 11px;
+  }
+
+  .focus-hero-visual .visual-muscle-tag {
+    font-size: 0.54rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 72px;
+  }
+
+  .focus-hero-visual .motion-toggle-chip {
+    padding: 1px 5px;
+    font-size: 0.54rem;
+  }
+
+  .focus-hero-meta {
+    gap: 4px;
+  }
+
+  .focus-hero-meta .focus-exercise-name {
+    font-size: 1.05rem;
+    line-height: 1.15;
+  }
+
+  .swap-trigger-btn {
+    padding: 3px 8px;
+    font-size: 0.68rem;
+  }
+
+  .quick-chip {
+    padding: 3px 7px;
+    font-size: 0.68rem;
+  }
+
+  .rec-ribbon {
+    padding: 5px 7px;
+    gap: 6px;
+  }
+
+  .rec-ribbon-lbl {
+    font-size: 0.58rem;
+  }
+
+  .rec-mini-pill {
+    padding: 3px 3px;
+  }
+
+  .rmp-set {
+    font-size: 0.54rem;
+  }
+
+  .rmp-lbs {
+    font-size: 0.66rem;
+  }
+
+  .sets-grid-head,
+  .set-grid-row {
+    grid-template-columns: 34px 1fr 64px 52px 34px;
+    gap: 5px;
+  }
+
+  .set-target-compact {
+    font-size: 0.72rem;
+  }
+
+  .player-bottom-controls {
+    margin-top: 0;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .nav-step-btn {
+    padding: 10px 11px;
+    font-size: 0.78rem;
+  }
+
+  .focus-verify-btn {
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+
+  /* Float Rest Timer near top on phone workout mode so bottom controls stay 100% clear */
+  .app-shell.mode-workout .rest-timer-bar {
+    bottom: auto;
+    top: calc(52px + env(safe-area-inset-top, 0px));
+  }
+}

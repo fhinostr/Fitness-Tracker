@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowLeftRight,
   Check,
   CheckCircle2,
@@ -62,8 +61,8 @@ interface SingleWorkoutPlayerProps {
 }
 
 function formatRecWeight(lbs: number | null, exName: string): string {
-  if (lbs === null) return 'Bodyweight';
-  if (lbs === 0) return 'BW (0 lbs)';
+  if (lbs === null) return 'BW';
+  if (lbs === 0) return 'BW';
   const lower = exName.toLowerCase();
   if (
     (lower.includes('pull-up') ||
@@ -71,9 +70,26 @@ function formatRecWeight(lbs: number | null, exName: string): string {
       lower.includes('weighted tricep dips')) &&
     lbs <= 90
   ) {
-    return `+${lbs} lbs`;
+    return `+${lbs} lb`;
   }
-  return `${lbs} lbs`;
+  return `${lbs} lb`;
+}
+
+function shortSetLabel(label: string | undefined, idx: number): string {
+  if (!label) return `S${idx}`;
+  if (label.toLowerCase().startsWith('warm-up')) {
+    const num = label.replace(/[^0-9]/g, '');
+    return num ? `WU${num}` : 'WU';
+  }
+  if (label.toLowerCase().startsWith('ramp')) {
+    const num = label.replace(/[^0-9]/g, '');
+    return `R${num || idx}`;
+  }
+  if (label.toLowerCase().startsWith('set')) {
+    const num = label.replace(/[^0-9]/g, '');
+    return `S${num || idx}`;
+  }
+  return label;
 }
 
 export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
@@ -159,7 +175,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
     if (!alreadyVerified && !isLast) {
       window.setTimeout(() => {
         setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
-      }, 260);
+      }, 240);
     }
   };
 
@@ -182,139 +198,80 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
 
   return (
     <div className="player-wrap">
-      {/* Top Bar: Back + Day Title + Step Counter */}
-      <div className="player-top-nav">
-        <button
-          type="button"
-          className="back-dash-btn"
-          onClick={onBackToDashboard}
-        >
-          <ArrowLeft size={16} />
-          <span>Dashboard</span>
-        </button>
-
-        <div className="player-session-label">
+      {/* Compact Session Strip + Stepper Dots */}
+      <div className="player-compact-bar">
+        <div className="player-session-tag">
           W{day.week_number} · {weekdayLabel} · <strong>{day.title}</strong>
         </div>
 
-        <div className="player-step-counter">
-          {safeIndex + 1} / {totalSteps}
+        <div className="stepper-pills-bar">
+          {day.exercises.map((ex, idx) => {
+            const done = exercisesState[ex.id]?.verified ?? false;
+            const active = idx === safeIndex;
+            return (
+              <button
+                key={ex.id}
+                type="button"
+                className={`step-dot-pill ${active ? 'active' : ''} ${
+                  done ? 'done' : ''
+                }`}
+                onClick={() => setStepIndex(idx)}
+              >
+                {done ? <Check size={12} /> : idx + 1}
+              </button>
+            );
+          })}
+          {hasCardio && day.cardio && (
+            <button
+              type="button"
+              className={`step-dot-pill ${isCardioStep ? 'active' : ''} ${
+                cardioState[day.cardio.id]?.verified ? 'done' : ''
+              }`}
+              onClick={() => setStepIndex(day.exercises.length)}
+              title="Cardio"
+            >
+              <HeartPulse size={12} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Stepper Numbered Pills */}
-      <div className="stepper-pills-bar">
-        {day.exercises.map((ex, idx) => {
-          const done = exercisesState[ex.id]?.verified ?? false;
-          const active = idx === safeIndex;
-          return (
-            <button
-              key={ex.id}
-              type="button"
-              className={`step-dot-pill ${active ? 'active' : ''} ${
-                done ? 'done' : ''
-              }`}
-              onClick={() => setStepIndex(idx)}
-            >
-              {done ? <Check size={13} /> : idx + 1}
-            </button>
-          );
-        })}
-        {hasCardio && day.cardio && (
-          <button
-            type="button"
-            className={`step-dot-pill ${isCardioStep ? 'active' : ''} ${
-              cardioState[day.cardio.id]?.verified ? 'done' : ''
-            }`}
-            onClick={() => setStepIndex(day.exercises.length)}
-            title="Cardio"
-          >
-            <HeartPulse size={13} />
-          </button>
-        )}
-      </div>
-
-      {/* SINGLE EXERCISE FOCUS CARD */}
+      {/* SINGLE EXERCISE FOCUS CARD — Fits 100% Inside One Screen */}
       {activeExercise && (
         <div
           className={`single-focus-card ${
             exercisesState[activeExercise.id]?.verified ? 'is-verified' : ''
           }`}
         >
-          {/* Animated Biomechanical Motion Illustration */}
-          <ExerciseVisual exerciseName={effectiveName} />
-
-          {/* Tags, Swap Trigger & Exercise Title */}
-          <div className="focus-header">
-            <div className="focus-tags-bar">
-              <div className="focus-tags">
-                <span className="tag-step">
-                  EXERCISE {safeIndex + 1} OF {day.exercises.length}
-                </span>
-                {activeExercise.is_primary_bench && (
-                  <span className="tag-red">PRIMARY BENCH</span>
-                )}
-                {activeSub && <span className="tag-red">SUBSTITUTED</span>}
-                {activeExercise.superset_badge && (
-                  <span className="tag-outline">
-                    {activeExercise.superset_badge.toUpperCase()}
-                  </span>
-                )}
-                {activeExercise.is_optional && (
-                  <span className="tag-outline">OPTIONAL</span>
-                )}
-              </div>
-
-              {activeExercise.category !== 'recovery' && (
-                <button
-                  type="button"
-                  className={`swap-trigger-btn ${swapOpen ? 'active' : ''}`}
-                  onClick={() => setSwapOpen((o) => !o)}
-                >
-                  {swapOpen ? <X size={13} /> : <ArrowLeftRight size={13} />}
-                  <span>{swapOpen ? 'Close' : 'Substitute'}</span>
-                </button>
-              )}
-            </div>
-
-            <h2 className="focus-exercise-name">{effectiveName}</h2>
-
-            {activeSub ? (
-              <div className="substituted-origin-row">
-                <span>Swapped from {activeExercise.name}</span>
-                <button
-                  type="button"
-                  className="reset-sub-link"
-                  onClick={() => onSetSubstitution(activeExercise, null)}
-                >
-                  <RotateCcw size={11} /> Reset Original
-                </button>
-              </div>
-            ) : (
-              <p className="focus-short-cue">{activeExercise.execution_cue}</p>
-            )}
-          </div>
-
-          {/* Inline Substitute Exercise Picker Drawer */}
+          {/* OVERLAY SUBSTITUTE MODAL INSIDE CARD (Never pushes screen height!) */}
           {swapOpen && (
-            <div className="substitute-drawer">
-              <div className="sub-drawer-head">
-                <span>CHOOSE A SUBSTITUTE EXERCISE</span>
-                {activeSub && (
+            <div className="substitute-overlay-sheet">
+              <div className="sub-overlay-header">
+                <span>SUBSTITUTE EXERCISE</span>
+                <div className="sub-overlay-actions">
+                  {activeSub && (
+                    <button
+                      type="button"
+                      className="reset-sub-link"
+                      onClick={() => {
+                        onSetSubstitution(activeExercise, null);
+                        setSwapOpen(false);
+                      }}
+                    >
+                      <RotateCcw size={11} /> Reset Original
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="reset-sub-link"
-                    onClick={() => {
-                      onSetSubstitution(activeExercise, null);
-                      setSwapOpen(false);
-                    }}
+                    className="sub-close-btn"
+                    onClick={() => setSwapOpen(false)}
                   >
-                    Restore {activeExercise.name}
+                    <X size={15} />
                   </button>
-                )}
+                </div>
               </div>
 
-              <div className="sub-options-list">
+              <div className="sub-options-scroll">
                 {substituteOptions.map((opt) => {
                   const isCurrentSub = activeSub?.name === opt.name;
                   return (
@@ -339,11 +296,11 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                       </div>
                       <span className="sub-opt-lbs">
                         {opt.recommendedWorkingLbs != null
-                          ? `${formatRecWeight(
+                          ? formatRecWeight(
                               opt.recommendedWorkingLbs,
                               opt.name
-                            )}${opt.unitHint ? ` · ${opt.unitHint}` : ''}`
-                          : 'Bodyweight'}
+                            )
+                          : 'BW'}
                       </span>
                     </button>
                   );
@@ -356,7 +313,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               >
                 <input
                   type="text"
-                  placeholder="Or type custom exercise..."
+                  placeholder="Custom exercise..."
                   value={customSubName}
                   onChange={(e) => setCustomSubName(e.target.value)}
                   className="custom-sub-input"
@@ -365,7 +322,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                   type="number"
                   inputMode="decimal"
                   step="2.5"
-                  placeholder="Rec lbs"
+                  placeholder="Rec lb"
                   value={customSubWeight}
                   onChange={(e) => setCustomSubWeight(e.target.value)}
                   className="custom-sub-lbs-input"
@@ -377,16 +334,74 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             </div>
           )}
 
-          {/* PROMINENT RECOMMENDED WEIGHT FOR EACH SET (UP TOP!) */}
-          {activeExercise.category !== 'recovery' && (
-            <div className="rec-weights-banner">
-              <div className="rec-weights-header">
-                <span>RECOMMENDED WEIGHT PER SET</span>
-                {activeSub?.unitHint && (
-                  <span className="rec-unit-hint">{activeSub.unitHint}</span>
+          {/* TOP HERO: Animated Motion Graph + Exercise Title & Quick Pills */}
+          <div className="focus-hero-split">
+            <div className="focus-hero-visual">
+              <ExerciseVisual exerciseName={effectiveName} />
+            </div>
+
+            <div className="focus-hero-meta">
+              <div className="focus-tags-bar">
+                <div className="focus-tags">
+                  <span className="tag-step">
+                    {safeIndex + 1}/{day.exercises.length}
+                  </span>
+                  {activeExercise.is_primary_bench && (
+                    <span className="tag-red">BENCH</span>
+                  )}
+                  {activeSub && <span className="tag-red">SWAPPED</span>}
+                  {activeExercise.is_optional && (
+                    <span className="tag-outline">OPT</span>
+                  )}
+                </div>
+
+                {activeExercise.category !== 'recovery' && (
+                  <button
+                    type="button"
+                    className="swap-trigger-btn"
+                    onClick={() => setSwapOpen(true)}
+                  >
+                    <ArrowLeftRight size={12} />
+                    <span>Swap</span>
+                  </button>
                 )}
               </div>
-              <div className="rec-sets-chips">
+
+              <h2 className="focus-exercise-name">{effectiveName}</h2>
+
+              {activeSub && (
+                <button
+                  type="button"
+                  className="reset-sub-inline"
+                  onClick={() => onSetSubstitution(activeExercise, null)}
+                >
+                  <RotateCcw size={10} /> Reset to {activeExercise.name}
+                </button>
+              )}
+
+              <div className="hero-quick-chips">
+                <span className="quick-chip chip-red">
+                  {activeExercise.sets_summary}
+                </span>
+                <button
+                  type="button"
+                  className="quick-chip chip-timer"
+                  onClick={() =>
+                    onStartRestTimer(effectiveName, activeExercise.rest_seconds)
+                  }
+                >
+                  <Timer size={11} />
+                  <span>{activeExercise.rest_display}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* UP-TOP RECOMMENDED WEIGHT PER SET RIBBON */}
+          {activeExercise.category !== 'recovery' && (
+            <div className="rec-ribbon">
+              <span className="rec-ribbon-lbl">REC LBS</span>
+              <div className="rec-ribbon-pills">
                 {activeExercise.sets.map((s) => {
                   const recLbs = getRecommendedSetWeightLbs(
                     activeExercise,
@@ -399,9 +414,9 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                     <button
                       key={s.set_index}
                       type="button"
-                      className={`rec-set-chip ${
-                        s.is_warmup ? 'is-warmup' : ''
-                      } ${isSetDone ? 'is-done' : ''}`}
+                      className={`rec-mini-pill ${
+                        isSetDone ? 'is-done' : ''
+                      }`}
                       onClick={() => {
                         if (recLbs != null) {
                           onUpdateSetField(
@@ -412,16 +427,12 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                           );
                         }
                       }}
-                      title="Tap to apply recommended weight to this set"
                     >
-                      <span className="rec-chip-lbl">
-                        {s.label ?? `Set ${s.set_index}`}
+                      <span className="rmp-set">
+                        {shortSetLabel(s.label, s.set_index)}
                       </span>
-                      <span className="rec-chip-val">
+                      <span className="rmp-lbs">
                         {formatRecWeight(recLbs, effectiveName)}
-                      </span>
-                      <span className="rec-chip-reps">
-                        × {s.target_reps_display}
                       </span>
                     </button>
                   );
@@ -430,148 +441,107 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             </div>
           )}
 
-          {/* 3 Punchy Stat Blocks */}
-          <div className="focus-stats-row">
-            <div className="focus-stat-tile tile-red">
-              <span className="tile-lbl">SETS × REPS</span>
-              <span className="tile-val">{activeExercise.sets_summary}</span>
-            </div>
-            <div className="focus-stat-tile">
-              <span className="tile-lbl">WORKING LOAD</span>
-              <span className="tile-val">
-                {activeSub
-                  ? formatRecWeight(
-                      activeSub.recommendedWorkingLbs,
-                      effectiveName
-                    )
-                  : activeExercise.load_summary}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="focus-stat-tile tile-timer"
-              onClick={() =>
-                onStartRestTimer(effectiveName, activeExercise.rest_seconds)
-              }
-            >
-              <span className="tile-lbl">
-                <Timer size={11} /> REST TIMER
-              </span>
-              <span className="tile-val">{activeExercise.rest_display}</span>
-            </button>
-          </div>
+          {/* AUTO-FITTING FLEX SET ROWS (Never Overflows Viewport!) */}
+          {activeExercise.category !== 'recovery' ? (
+            <div className="sets-flex-box">
+              <div className="sets-grid-head">
+                <span>SET</span>
+                <span>TARGET</span>
+                <span>LBS</span>
+                <span>REPS</span>
+                <span className="align-r">✓</span>
+              </div>
 
-          {/* Set-by-Set Input Table */}
-          {activeExercise.category !== 'recovery' && (
-            <div className="sets-table-wrap">
-              <table className="sets-table">
-                <thead>
-                  <tr>
-                    <th>Set</th>
-                    <th>Recommended</th>
-                    <th>Actual lbs</th>
-                    <th>Reps</th>
-                    <th className="th-verify">Done</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeExercise.sets.map((setRow) => {
-                    const ver = exercisesState[activeExercise.id];
-                    const logged =
-                      ver?.sets?.[setRow.set_index] ??
-                      getDefaultSetState(activeExercise, setRow.set_index);
-                    const isSetDone = logged.completed;
-                    const recLbs = getRecommendedSetWeightLbs(
-                      activeExercise,
-                      setRow.set_index
-                    );
+              <div className="sets-rows-stack">
+                {activeExercise.sets.map((setRow) => {
+                  const ver = exercisesState[activeExercise.id];
+                  const logged =
+                    ver?.sets?.[setRow.set_index] ??
+                    getDefaultSetState(activeExercise, setRow.set_index);
+                  const isSetDone = logged.completed;
+                  const recLbs = getRecommendedSetWeightLbs(
+                    activeExercise,
+                    setRow.set_index
+                  );
 
-                    return (
-                      <tr
-                        key={setRow.set_index}
-                        className={isSetDone ? 'set-row-done' : ''}
-                      >
-                        <td>
-                          <span className="set-badge">
-                            {setRow.label ?? `S${setRow.set_index}`}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="target-cell">
-                            <span className="target-main">
-                              {formatRecWeight(recLbs, effectiveName)} ×{' '}
-                              {setRow.target_reps_display}
-                            </span>
-                            <span className="target-sub">
-                              {setRow.intensity_label}
-                            </span>
-                          </div>
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            step="2.5"
-                            placeholder={
-                              recLbs != null ? String(recLbs) : 'lbs'
-                            }
-                            className="set-input"
-                            value={logged.actual_weight_lbs}
-                            onChange={(e) =>
-                              onUpdateSetField(
-                                activeExercise,
-                                setRow.set_index,
-                                'actual_weight_lbs',
-                                e.target.value
-                              )
-                            }
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            placeholder={setRow.target_reps_display}
-                            className="set-input"
-                            value={logged.actual_reps}
-                            onChange={(e) =>
-                              onUpdateSetField(
-                                activeExercise,
-                                setRow.set_index,
-                                'actual_reps',
-                                e.target.value
-                              )
-                            }
-                          />
-                        </td>
-                        <td className="td-verify">
-                          <button
-                            type="button"
-                            className={`set-check-btn ${
-                              isSetDone ? 'set-check-btn-done' : ''
-                            }`}
-                            onClick={() =>
-                              handleSetToggle(
-                                activeExercise,
-                                setRow.set_index,
-                                setRow.is_warmup
-                              )
-                            }
-                            aria-label={`Verify ${setRow.label ?? `Set ${setRow.set_index}`}`}
-                          >
-                            <Check size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                  return (
+                    <div
+                      key={setRow.set_index}
+                      className={`set-grid-row ${isSetDone ? 'row-done' : ''}`}
+                    >
+                      <span className="set-badge-compact">
+                        {shortSetLabel(setRow.label, setRow.set_index)}
+                      </span>
+
+                      <span className="set-target-compact">
+                        {formatRecWeight(recLbs, effectiveName)} ×{' '}
+                        {setRow.target_reps_display}
+                      </span>
+
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        step="2.5"
+                        placeholder={recLbs != null ? String(recLbs) : 'lbs'}
+                        className="set-input-compact"
+                        value={logged.actual_weight_lbs}
+                        onChange={(e) =>
+                          onUpdateSetField(
+                            activeExercise,
+                            setRow.set_index,
+                            'actual_weight_lbs',
+                            e.target.value
+                          )
+                        }
+                      />
+
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        placeholder={setRow.target_reps_display}
+                        className="set-input-compact"
+                        value={logged.actual_reps}
+                        onChange={(e) =>
+                          onUpdateSetField(
+                            activeExercise,
+                            setRow.set_index,
+                            'actual_reps',
+                            e.target.value
+                          )
+                        }
+                      />
+
+                      <div className="align-r">
+                        <button
+                          type="button"
+                          className={`set-check-compact ${
+                            isSetDone ? 'done' : ''
+                          }`}
+                          onClick={() =>
+                            handleSetToggle(
+                              activeExercise,
+                              setRow.set_index,
+                              setRow.is_warmup
+                            )
+                          }
+                          aria-label={`Verify ${setRow.label ?? `Set ${setRow.set_index}`}`}
+                        >
+                          <Check size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="recovery-center-note">
+              <p>{activeExercise.execution_cue}</p>
             </div>
           )}
 
-          {/* Prev / Verify / Next Controls */}
+          {/* FIXED BOTTOM ACTION ROW */}
           <div className="player-bottom-controls">
             <button
               type="button"
@@ -579,7 +549,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               disabled={isFirst}
               onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={17} />
               <span>Prev</span>
             </button>
 
@@ -592,13 +562,13 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             >
               {exercisesState[activeExercise.id]?.verified ? (
                 <>
-                  <CheckCircle2 size={18} />
+                  <CheckCircle2 size={17} />
                   <span>VERIFIED ✓</span>
                 </>
               ) : (
                 <>
-                  <Circle size={18} />
-                  <span>{isLast ? 'VERIFY EXERCISE' : 'VERIFY & NEXT'}</span>
+                  <Circle size={17} />
+                  <span>{isLast ? 'VERIFY' : 'VERIFY & NEXT'}</span>
                 </>
               )}
             </button>
@@ -609,8 +579,8 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                 className="nav-step-btn finish-btn"
                 onClick={onBackToDashboard}
               >
-                <span>Finish</span>
-                <Check size={17} />
+                <span>Done</span>
+                <Check size={16} />
               </button>
             ) : (
               <button
@@ -621,52 +591,50 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                 }
               >
                 <span>Next</span>
-                <ChevronRight size={18} />
+                <ChevronRight size={17} />
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* SINGLE CARDIO STEP CARD (When day has Cardio) */}
+      {/* SINGLE CARDIO STEP CARD — Also Locked Inside Single Screen */}
       {activeCardio && (
         <div
           className={`single-focus-card ${
             cardioState[activeCardio.id]?.verified ? 'is-verified' : ''
           }`}
         >
-          <ExerciseVisual exerciseName={activeCardio.title} />
-
-          <div className="focus-header">
-            <div className="focus-tags">
-              <span className="tag-red">
-                {activeCardio.zone === 'Zone2' ? 'ZONE 2 CARDIO' : 'VO2 MAX HIIT'}
-              </span>
-              {activeCardio.is_optional && (
-                <span className="tag-outline">OPTIONAL</span>
-              )}
+          <div className="focus-hero-split">
+            <div className="focus-hero-visual">
+              <ExerciseVisual exerciseName={activeCardio.title} />
             </div>
-            <h2 className="focus-exercise-name">{activeCardio.title}</h2>
-            <p className="focus-short-cue">{activeCardio.modalities}</p>
-          </div>
 
-          <div className="focus-stats-row">
-            <div className="focus-stat-tile tile-red">
-              <span className="tile-lbl">DURATION</span>
-              <span className="tile-val">{activeCardio.duration_display}</span>
-            </div>
-            {activeCardio.hr_target_bpm && (
-              <div className="focus-stat-tile">
-                <span className="tile-lbl">TARGET HR</span>
-                <span className="tile-val">
-                  {activeCardio.hr_target_bpm[0]}–{activeCardio.hr_target_bpm[1]}{' '}
-                  bpm
+            <div className="focus-hero-meta">
+              <div className="focus-tags">
+                <span className="tag-red">
+                  {activeCardio.zone === 'Zone2' ? 'ZONE 2' : 'VO2 MAX HIIT'}
                 </span>
+                {activeCardio.is_optional && (
+                  <span className="tag-outline">OPT</span>
+                )}
               </div>
-            )}
+              <h2 className="focus-exercise-name">{activeCardio.title}</h2>
+              <div className="hero-quick-chips">
+                <span className="quick-chip chip-red">
+                  {activeCardio.duration_display}
+                </span>
+                {activeCardio.hr_target_bpm && (
+                  <span className="quick-chip">
+                    {activeCardio.hr_target_bpm[0]}–
+                    {activeCardio.hr_target_bpm[1]} bpm
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="cardio-inputs-row">
+          <div className="cardio-compact-fields">
             <label className="cardio-field">
               <span>Modality</span>
               <select
@@ -697,39 +665,45 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               </select>
             </label>
 
-            <label className="cardio-field">
-              <span>Minutes</span>
-              <input
-                type="number"
-                value={
-                  cardioState[activeCardio.id]?.duration_minutes ??
-                  String(activeCardio.duration_minutes)
-                }
-                onChange={(e) =>
-                  onUpdateCardioField(
-                    activeCardio,
-                    'duration_minutes',
-                    e.target.value
-                  )
-                }
-              />
-            </label>
+            <div className="cardio-two-nums">
+              <label className="cardio-field">
+                <span>Minutes</span>
+                <input
+                  type="number"
+                  value={
+                    cardioState[activeCardio.id]?.duration_minutes ??
+                    String(activeCardio.duration_minutes)
+                  }
+                  onChange={(e) =>
+                    onUpdateCardioField(
+                      activeCardio,
+                      'duration_minutes',
+                      e.target.value
+                    )
+                  }
+                />
+              </label>
 
-            <label className="cardio-field">
-              <span>Avg HR</span>
-              <input
-                type="number"
-                value={
-                  cardioState[activeCardio.id]?.avg_hr_bpm ??
-                  (activeCardio.hr_target_bpm
-                    ? String(activeCardio.hr_target_bpm[0] + 7)
-                    : '134')
-                }
-                onChange={(e) =>
-                  onUpdateCardioField(activeCardio, 'avg_hr_bpm', e.target.value)
-                }
-              />
-            </label>
+              <label className="cardio-field">
+                <span>Avg HR (bpm)</span>
+                <input
+                  type="number"
+                  value={
+                    cardioState[activeCardio.id]?.avg_hr_bpm ??
+                    (activeCardio.hr_target_bpm
+                      ? String(activeCardio.hr_target_bpm[0] + 7)
+                      : '134')
+                  }
+                  onChange={(e) =>
+                    onUpdateCardioField(
+                      activeCardio,
+                      'avg_hr_bpm',
+                      e.target.value
+                    )
+                  }
+                />
+              </label>
+            </div>
           </div>
 
           <div className="player-bottom-controls">
@@ -738,7 +712,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               className="nav-step-btn"
               onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={17} />
               <span>Prev</span>
             </button>
 
@@ -751,12 +725,12 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             >
               {cardioState[activeCardio.id]?.verified ? (
                 <>
-                  <CheckCircle2 size={18} />
-                  <span>CARDIO VERIFIED ✓</span>
+                  <CheckCircle2 size={17} />
+                  <span>VERIFIED ✓</span>
                 </>
               ) : (
                 <>
-                  <Circle size={18} />
+                  <Circle size={17} />
                   <span>VERIFY CARDIO</span>
                 </>
               )}
@@ -767,8 +741,8 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               className="nav-step-btn finish-btn"
               onClick={onBackToDashboard}
             >
-              <span>Finish</span>
-              <Check size={17} />
+              <span>Done</span>
+              <Check size={16} />
             </button>
           </div>
         </div>
