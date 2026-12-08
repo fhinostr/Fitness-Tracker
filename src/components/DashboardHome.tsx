@@ -207,7 +207,42 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </div>
       </section>
 
-      {/* 2. CURRENT SPLIT · PHASE · WEEK & DAY + START WORKOUT CTA */}
+      {/* 2. START WORKOUT BANNER (Directly Under Progress Dashboard & Above Current Split) */}
+      <section className="dash-card today-workout-callout start-workout-banner">
+        <div className="callout-info">
+          <div className="callout-day-line">
+            <span>
+              WEEK {selectedWeek} · {currentCal.weekdayName.toUpperCase()} ·{' '}
+              {currentCal.shortDate}
+            </span>
+            {isTodaySelected && <span className="live-today-tag">TODAY</span>}
+          </div>
+          <h3 className="callout-workout-title">{currentDay.title}</h3>
+          <div className="callout-meta">
+            {currentDayProgress.verifiedRequired}/
+            {currentDayProgress.totalRequired} exercises ·{' '}
+            {currentDayProgress.completedSets}/{currentDayProgress.totalSets}{' '}
+            sets done
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="primary-workout-cta"
+          onClick={onStartWorkout}
+        >
+          <Play size={18} fill="currentColor" />
+          <span>
+            {currentDayProgress.isDayComplete
+              ? 'REVIEW WORKOUT'
+              : currentDayProgress.completedSets > 0
+              ? 'CONTINUE WORKOUT'
+              : 'START WORKOUT'}
+          </span>
+        </button>
+      </section>
+
+      {/* 3. CURRENT SPLIT · PHASE · WEEK & DAY SELECTOR */}
       <section className="dash-card plan-focus-card">
         {/* Split Switcher */}
         <div className="plan-row-between">
@@ -298,40 +333,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               </button>
             );
           })}
-        </div>
-
-        {/* Active Day Summary & Big Workout Button */}
-        <div className="today-workout-callout">
-          <div className="callout-info">
-            <div className="callout-day-line">
-              <span>
-                {currentCal.weekdayName.toUpperCase()} · {currentCal.shortDate}
-              </span>
-              {isTodaySelected && <span className="live-today-tag">TODAY</span>}
-            </div>
-            <h3 className="callout-workout-title">{currentDay.title}</h3>
-            <div className="callout-meta">
-              {currentDayProgress.verifiedRequired}/
-              {currentDayProgress.totalRequired} exercises ·{' '}
-              {currentDayProgress.completedSets}/{currentDayProgress.totalSets}{' '}
-              sets done
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="primary-workout-cta"
-            onClick={onStartWorkout}
-          >
-            <Play size={18} fill="currentColor" />
-            <span>
-              {currentDayProgress.isDayComplete
-                ? 'REVIEW WORKOUT'
-                : currentDayProgress.completedSets > 0
-                ? 'CONTINUE WORKOUT'
-                : 'START WORKOUT'}
-            </span>
-          </button>
         </div>
       </section>
 

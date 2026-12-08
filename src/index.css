@@ -2580,3 +2580,16 @@ textarea {
     font-size: 0.68rem;
   }
 }
+
+/* Standalone Start Workout Banner Above Current Split */
+.start-workout-banner {
+  margin-top: 0;
+  background: linear-gradient(
+      135deg,
+      rgba(239, 35, 60, 0.14) 0%,
+      var(--bg-card) 68%
+    );
+  border: 1px solid var(--red-border);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+}
