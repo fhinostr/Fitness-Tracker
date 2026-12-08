@@ -272,7 +272,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                     <button
                       key={opt.name}
                       type="button"
-                      className={`sub-option-btn ${
+                      className={`sub-option-btn sub-option-with-cartoon ${
                         isCurrentSub ? 'selected' : ''
                       }`}
                       onClick={() => {
@@ -284,6 +284,9 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                         setSwapOpen(false);
                       }}
                     >
+                      <div className="sub-opt-cartoon">
+                        <ExerciseVisual exerciseName={opt.name} compact />
+                      </div>
                       <div className="sub-opt-main">
                         <span className="sub-opt-name">{opt.name}</span>
                         <span className="sub-opt-reason">{opt.reason}</span>
@@ -305,6 +308,14 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                 className="custom-sub-form"
                 onSubmit={handleApplyCustomSub}
               >
+                {customSubName.trim() && (
+                  <div className="custom-sub-preview">
+                    <ExerciseVisual
+                      exerciseName={customSubName.trim()}
+                      compact
+                    />
+                  </div>
+                )}
                 <input
                   type="text"
                   placeholder="Custom exercise..."

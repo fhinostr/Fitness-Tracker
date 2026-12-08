@@ -2505,3 +2505,78 @@ textarea {
     font-size: 0.9rem;
   }
 }
+
+/* =========================================================================
+   ANIMATED CARTOON PREVIEWS IN SUBSTITUTE / SWAP TAB
+   ========================================================================= */
+.visual-frame-compact {
+  padding: 2px 4px;
+  border-radius: 9px;
+  background: #070709;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+}
+
+.visual-frame-compact .exercise-visual-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sub-option-btn.sub-option-with-cartoon {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 11px;
+}
+
+.sub-opt-cartoon {
+  width: 96px;
+  height: 60px;
+  flex-shrink: 0;
+}
+
+.custom-sub-form {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.custom-sub-preview {
+  width: 58px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.custom-sub-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-sub-lbs-input {
+  width: 80px;
+}
+
+@media (max-width: 768px) {
+  .sub-option-btn.sub-option-with-cartoon {
+    grid-template-columns: 82px 1fr auto;
+    gap: 9px;
+    padding: 7px 9px;
+  }
+
+  .sub-opt-cartoon {
+    width: 82px;
+    height: 52px;
+  }
+
+  .sub-opt-name {
+    font-size: 0.8rem;
+  }
+
+  .sub-opt-reason {
+    font-size: 0.68rem;
+  }
+}

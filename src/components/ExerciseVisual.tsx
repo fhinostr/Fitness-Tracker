@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 
 type VisualKind =
@@ -58,7 +58,7 @@ function detectVisualSpec(name: string): VisualSpec {
   if (n.includes('lateral raise')) {
     return { kind: 'lateral_raise', muscleTag: 'SIDE DELTS', equipmentTag: 'ABDUCTION' };
   }
-  if (n.includes('face pull') || n.includes('rear delt')) {
+  if (n.includes('face pull') || n.includes('rear delt') || n.includes('external rotation')) {
     return { kind: 'face_pull', muscleTag: 'REAR DELTS · CUFF', equipmentTag: 'POSTERIOR FLY / PULL' };
   }
   if (n.includes('flies') || n.includes('fly') || n.includes('pec-deck')) {
@@ -73,11 +73,11 @@ function detectVisualSpec(name: string): VisualSpec {
   if (n.includes('row')) {
     return { kind: 'horizontal_row', muscleTag: 'MID BACK · LATS', equipmentTag: 'HORIZONTAL ROW' };
   }
-  if (n.includes('leg extension') || n.includes('sissy') || n.includes('goblet')) {
-    return { kind: 'leg_extension', muscleTag: 'QUADS', equipmentTag: 'QUAD EXTENSION' };
-  }
   if (n.includes('bulgarian') || n.includes('lunge') || n.includes('single-leg press')) {
     return { kind: 'split_squat', muscleTag: 'QUADS · GLUTES', equipmentTag: 'UNILATERAL LEG' };
+  }
+  if (n.includes('leg extension') || n.includes('sissy') || n.includes('goblet')) {
+    return { kind: 'leg_extension', muscleTag: 'QUADS', equipmentTag: 'QUAD EXTENSION' };
   }
   if (n.includes('hack squat') || n.includes('squat') || n.includes('leg press') || n.includes('pendulum')) {
     return { kind: 'hack_squat', muscleTag: 'QUADS · GLUTES', equipmentTag: 'COMPOUND SQUAT / SLED' };
@@ -118,16 +118,20 @@ function detectVisualSpec(name: string): VisualSpec {
 
 interface ExerciseVisualProps {
   exerciseName: string;
+  compact?: boolean;
 }
 
 const SMOOTH_SPLINE = '0.42 0 0.58 1; 0.42 0 0.58 1';
 
 export const ExerciseVisual: React.FC<ExerciseVisualProps> = ({
   exerciseName,
+  compact = false,
 }) => {
   const spec = detectVisualSpec(exerciseName);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [paused, setPaused] = useState(false);
+  const rawId = useId();
+  const glowId = `redGlow_${rawId.replace(/[^a-zA-Z0-9_]/g, '')}`;
 
   const nLower = exerciseName.toLowerCase();
   const isPausedBench = nLower.includes('paused');
@@ -814,22 +818,28 @@ export const ExerciseVisual: React.FC<ExerciseVisualProps> = ({
   };
 
   return (
-    <div className="exercise-visual-frame">
-      <div className="visual-top-tags">
-        <span className="visual-muscle-tag">{spec.muscleTag}</span>
-        <div className="visual-right-controls">
-          <span className="visual-equip-tag">{spec.equipmentTag}</span>
-          <button
-            type="button"
-            className="motion-toggle-chip"
-            onClick={toggleMotion}
-            title={paused ? 'Play movement motion' : 'Pause movement motion'}
-          >
-            {paused ? <Play size={10} /> : <Pause size={10} />}
-            <span>{paused ? 'PLAY' : 'LIVE'}</span>
-          </button>
+    <div
+      className={`exercise-visual-frame ${
+        compact ? 'visual-frame-compact' : ''
+      }`}
+    >
+      {!compact && (
+        <div className="visual-top-tags">
+          <span className="visual-muscle-tag">{spec.muscleTag}</span>
+          <div className="visual-right-controls">
+            <span className="visual-equip-tag">{spec.equipmentTag}</span>
+            <button
+              type="button"
+              className="motion-toggle-chip"
+              onClick={toggleMotion}
+              title={paused ? 'Play movement motion' : 'Pause movement motion'}
+            >
+              {paused ? <Play size={10} /> : <Pause size={10} />}
+              <span>{paused ? 'PLAY' : 'LIVE'}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <svg
         ref={svgRef}
@@ -839,12 +849,12 @@ export const ExerciseVisual: React.FC<ExerciseVisualProps> = ({
         aria-label={`${exerciseName} animated movement guide`}
       >
         <defs>
-          <radialGradient id="redGlow" cx="50%" cy="50%" r="50%">
+          <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="rgba(239, 35, 60, 0.24)" />
             <stop offset="100%" stopColor="rgba(7, 7, 8, 0)" />
           </radialGradient>
         </defs>
-        <circle cx="160" cy="92" r="78" fill="url(#redGlow)" />
+        <circle cx="160" cy="92" r="78" fill={`url(#${glowId})`} />
         {renderArtwork()}
       </svg>
     </div>
