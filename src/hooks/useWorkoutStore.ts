@@ -10,6 +10,7 @@ import {
   DayWorkout,
   ExercisePrescription,
   ExerciseSetLog,
+  ExerciseSubstitution,
   ExerciseVerification,
   LoggedSetState,
   SplitVariant,
@@ -38,9 +39,31 @@ function createDefaultState(): WorkoutStoreState {
     lastAutoSyncedDate: ctx.todayIso,
     theme: 'dark',
     exercises: {},
+    substitutions: {},
     cardio: {},
     sessionNotes: {},
   };
+}
+
+function computeRecommendedSetLbs(
+  exercise: ExercisePrescription,
+  setIdx: number,
+  sub?: ExerciseSubstitution
+): number | null {
+  const prescription = exercise.sets.find((s) => s.set_index === setIdx);
+  if (!prescription) return null;
+  if (sub && sub.recommendedWorkingLbs !== undefined) {
+    if (sub.recommendedWorkingLbs === null) return null;
+    if (prescription.is_warmup) {
+      if (sub.recommendedWorkingLbs === 0) return 0;
+      return Math.max(
+        5,
+        Math.round((sub.recommendedWorkingLbs * 0.65) / 5) * 5
+      );
+    }
+    return sub.recommendedWorkingLbs;
+  }
+  return prescription.target_weight_lbs;
 }
 
 function loadInitialState(): WorkoutStoreState {
@@ -70,6 +93,7 @@ function loadInitialState(): WorkoutStoreState {
         : parsed.selectedDay ?? todayCtx.scheduledDayNumber,
       lastAutoSyncedDate: todayCtx.todayIso,
       exercises: parsed.exercises ?? {},
+      substitutions: parsed.substitutions ?? {},
       cardio: parsed.cardio ?? {},
       sessionNotes: parsed.sessionNotes ?? {},
     };
@@ -190,13 +214,26 @@ export function useWorkoutStore() {
     }));
   }, []);
 
+  const getRecommendedSetWeightLbs = useCallback(
+    (exercise: ExercisePrescription, setIdx: number): number | null => {
+      return computeRecommendedSetLbs(
+        exercise,
+        setIdx,
+        state.substitutions[exercise.id]
+      );
+    },
+    [state.substitutions]
+  );
+
   const getDefaultSetState = useCallback(
     (exercise: ExercisePrescription, setIdx: number): LoggedSetState => {
       const prescription = exercise.sets.find((s) => s.set_index === setIdx);
-      const defaultWeight =
-        prescription?.target_weight_lbs != null
-          ? String(prescription.target_weight_lbs)
-          : '';
+      const recWeight = computeRecommendedSetLbs(
+        exercise,
+        setIdx,
+        state.substitutions[exercise.id]
+      );
+      const defaultWeight = recWeight != null ? String(recWeight) : '';
       const defaultReps = prescription
         ? String(prescription.target_reps_max || prescription.target_reps_min)
         : '';
@@ -205,6 +242,59 @@ export function useWorkoutStore() {
         actual_weight_lbs: defaultWeight,
         actual_reps: defaultReps,
       };
+    },
+    [state.substitutions]
+  );
+
+  const setExerciseSubstitution = useCallback(
+    (exercise: ExercisePrescription, sub: ExerciseSubstitution | null) => {
+      setState((prev) => {
+        const nextSubs = { ...prev.substitutions };
+        if (sub) {
+          nextSubs[exercise.id] = sub;
+        } else {
+          delete nextSubs[exercise.id];
+        }
+
+        // Update uncompleted set weight fields to the new recommended load
+        const existingEx = prev.exercises[exercise.id];
+        if (!existingEx) {
+          return { ...prev, substitutions: nextSubs };
+        }
+
+        const updatedSets: Record<number, LoggedSetState> = {
+          ...(existingEx.sets ?? {}),
+        };
+        for (const s of exercise.sets) {
+          const cur = updatedSets[s.set_index];
+          if (!cur || !cur.completed) {
+            const newRec = computeRecommendedSetLbs(
+              exercise,
+              s.set_index,
+              sub ?? undefined
+            );
+            updatedSets[s.set_index] = {
+              completed: false,
+              actual_reps:
+                cur?.actual_reps ??
+                String(s.target_reps_max || s.target_reps_min),
+              actual_weight_lbs: newRec != null ? String(newRec) : '',
+            };
+          }
+        }
+
+        return {
+          ...prev,
+          substitutions: nextSubs,
+          exercises: {
+            ...prev.exercises,
+            [exercise.id]: {
+              ...existingEx,
+              sets: updatedSets,
+            },
+          },
+        };
+      });
     },
     []
   );
@@ -608,7 +698,9 @@ export function useWorkoutStore() {
     setProgramStartDate,
     jumpToToday,
     toggleTheme,
+    getRecommendedSetWeightLbs,
     getDefaultSetState,
+    setExerciseSubstitution,
     toggleVerifyExercise,
     toggleSetCompleted,
     updateSetField,

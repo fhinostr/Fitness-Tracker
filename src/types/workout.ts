@@ -120,6 +120,12 @@ export interface CardioVerification {
   avg_hr_bpm: string;
 }
 
+export interface ExerciseSubstitution {
+  name: string;
+  recommendedWorkingLbs: number | null;
+  unitHint?: string; // e.g. "each DB", "cable", "machine", "barbell"
+}
+
 export interface WorkoutStoreState {
   splitVariant: SplitVariant;
   selectedWeek: number;
@@ -128,6 +134,7 @@ export interface WorkoutStoreState {
   lastAutoSyncedDate?: string; // ISO YYYY-MM-DD so each new day auto-opens today's workout
   theme: 'dark' | 'light';
   exercises: Record<string, ExerciseVerification>;
+  substitutions: Record<string, ExerciseSubstitution>;
   cardio: Record<string, CardioVerification>;
   sessionNotes: Record<string, string>;
 }

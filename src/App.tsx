@@ -31,7 +31,9 @@ export const App: React.FC = () => {
     setSelectedWeek,
     setSelectedDay,
     jumpToToday,
+    getRecommendedSetWeightLbs,
     getDefaultSetState,
+    setExerciseSubstitution,
     toggleVerifyExercise,
     toggleSetCompleted,
     updateSetField,
@@ -220,8 +222,11 @@ export const App: React.FC = () => {
             day={currentDay}
             weekdayLabel={currentDayCal.weekdayShort}
             exercisesState={state.exercises}
+            substitutionsState={state.substitutions}
             cardioState={state.cardio}
+            getRecommendedSetWeightLbs={getRecommendedSetWeightLbs}
             getDefaultSetState={getDefaultSetState}
+            onSetSubstitution={setExerciseSubstitution}
             onToggleVerifyExercise={toggleVerifyExercise}
             onToggleSet={toggleSetCompleted}
             onUpdateSetField={updateSetField}
