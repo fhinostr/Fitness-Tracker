@@ -560,10 +560,12 @@ function buildPplWeek(week: number): DayWorkout[] {
   const phaseId: PhaseId = phase.phase_id;
   const isPeakWeek = week === 8;
 
-  // DAY 1: Push (Heavy Bench + Streamlined Accessories) — or Week 8 Active Taper
+  // DAY 1: Push
+  // - Week 1: Heavy Bench (3×4 @ 185 lbs) + Push Accessories
+  // - Weeks 2–7 (Rolling Cadence): Week w Day 2 (Paused 5×5 / Speed 6×3) + Face Pulls + Triceps Rope Pushdowns
+  // - Week 8: Final Pre-Max Mobility & Upper Taper Rest (72–96h before Friday 1RM Test)
   const day1Exercises: ExercisePrescription[] = isPeakWeek
     ? [
-        ...getDay1PrimaryBenchExercises(`ppl_w${week}_d1`, week),
         {
           id: `ppl_w8_d1_lat_row`,
           name: 'Lat Cable Rows (Light Pump)',
@@ -595,7 +597,7 @@ function buildPplWeek(week: number): DayWorkout[] {
           rest_display: 'Continuous',
           rest_seconds: 60,
           execution_cue:
-            'Gentle pec/anterior delt opening. Begins strict 72–96h upper-body rest window before Test Day.',
+            'Gentle pec/anterior delt opening. Preserves strict 72–96h upper-body recovery window before Friday 1RM Test.',
           sets: makeSets({
             workingCount: 1,
             repsDisplay: '10m',
@@ -606,10 +608,11 @@ function buildPplWeek(week: number): DayWorkout[] {
           }),
         },
       ]
-    : [
-        ...getDay1PrimaryBenchExercises(`ppl_w${week}_d1`, week),
+    : week === 1
+    ? [
+        ...getDay1PrimaryBenchExercises(`ppl_w1_d1`, 1),
         {
-          id: `ppl_w${week}_d1_incline`,
+          id: `ppl_w1_d1_incline`,
           name: 'Incline Dumbbell or Machine Press',
           category: 'secondary_compound',
           sets_summary: '1 warm-up + 2 working × 5–8 reps',
@@ -631,7 +634,7 @@ function buildPplWeek(week: number): DayWorkout[] {
           }),
         },
         {
-          id: `ppl_w${week}_d1_lat_raise`,
+          id: `ppl_w1_d1_lat_raise`,
           name: 'Dumbbell Lateral Raises',
           category: 'superset',
           superset_badge: 'Superset A1 · 3 Rounds',
@@ -652,7 +655,7 @@ function buildPplWeek(week: number): DayWorkout[] {
           }),
         },
         {
-          id: `ppl_w${week}_d1_rear_delt`,
+          id: `ppl_w1_d1_rear_delt`,
           name: 'Face Pulls or Rear Delt Flies',
           category: 'superset',
           superset_badge: 'Superset A2 · 3 Rounds',
@@ -673,23 +676,109 @@ function buildPplWeek(week: number): DayWorkout[] {
           }),
         },
         {
-          id: `ppl_w${week}_d1_triceps`,
+          id: `ppl_w1_d1_triceps`,
           name: 'Overhead Cable Tricep Extensions',
           category: 'accessory',
-          sets_summary: `${week <= 4 ? 3 : 2} sets × 8–12 reps`,
-          working_sets_count: week <= 4 ? 3 : 2,
+          sets_summary: '3 sets × 8–12 reps',
+          working_sets_count: 3,
           reps_summary: '8–12 reps',
           load_summary: '65 lbs · 1–2 RIR',
           rest_display: '60–90 sec',
           rest_seconds: 75,
           execution_cue: 'Full long-head stretch overhead; lock out cleanly without flaring elbows.',
           sets: makeSets({
-            workingCount: week <= 4 ? 3 : 2,
+            workingCount: 3,
             repsDisplay: '8–12',
             repsMin: 8,
             repsMax: 12,
             weightLbs: 65,
             intensityLabel: '1–2 RIR',
+          }),
+        },
+      ]
+    : [
+        buildBenchWarmupExercise(`ppl_w${week}_d1_warmup`, week >= 5),
+        ...getDay2PrimaryBenchExercises(week),
+        {
+          id: `ppl_w${week}_d1_face_pulls`,
+          name: 'Face Pulls',
+          category: 'accessory',
+          sets_summary: week <= 4 ? '3 sets × 15 reps' : '3 sets × 12 reps',
+          working_sets_count: 3,
+          reps_summary: week <= 4 ? '15 reps' : '12 reps',
+          load_summary: week <= 4 ? '55 lbs · RPE 8' : '55 lbs · RPE 7–8',
+          rest_display: '60–90 sec',
+          rest_seconds: 75,
+          execution_cue: 'External rotation & high elbow pull; keep posterior delts and rotator cuff healthy.',
+          sets: makeSets({
+            workingCount: 3,
+            repsDisplay: week <= 4 ? '15' : '12',
+            repsMin: week <= 4 ? 15 : 12,
+            repsMax: week <= 4 ? 15 : 12,
+            weightLbs: 55,
+            intensityLabel: week <= 4 ? 'RPE 8 · Rear Delts' : 'RPE 7–8 · Rear Delts',
+          }),
+        },
+        {
+          id: `ppl_w${week}_d1_triceps_rope`,
+          name: 'Triceps Rope Pushdowns',
+          category: 'accessory',
+          sets_summary: '3 sets × 12 reps',
+          working_sets_count: 3,
+          reps_summary: '12 reps',
+          load_summary: week <= 4 ? '60 lbs · RPE 8' : '65 lbs · RPE 8',
+          rest_display: '60–90 sec',
+          rest_seconds: 75,
+          execution_cue: 'Locked elbows, flare rope outward at bottom for peak lateral-head lockout.',
+          sets: makeSets({
+            workingCount: 3,
+            repsDisplay: '12',
+            repsMin: 12,
+            repsMax: 12,
+            weightLbs: week <= 4 ? 60 : 65,
+            intensityLabel: 'RPE 8 · Lockout',
+          }),
+        },
+        {
+          id: `ppl_w${week}_d1_incline`,
+          name: 'Incline Dumbbell or Machine Press',
+          category: 'secondary_compound',
+          is_optional: true,
+          sets_summary: '2 working sets × 5–8 reps',
+          working_sets_count: 2,
+          reps_summary: '5–8 reps',
+          load_summary: '65 lbs DBs · 1–2 RIR',
+          rest_display: '2 min',
+          rest_seconds: 120,
+          execution_cue: 'Optional upper-chest volume if recovery is high and under 45-min cap.',
+          sets: makeSets({
+            workingCount: 2,
+            repsDisplay: '5–8',
+            repsMin: 5,
+            repsMax: 8,
+            weightLbs: 65,
+            intensityLabel: '1–2 RIR · Optional',
+          }),
+        },
+        {
+          id: `ppl_w${week}_d1_lat_raise`,
+          name: 'Dumbbell Lateral Raises',
+          category: 'accessory',
+          is_optional: true,
+          sets_summary: '3 sets × 12–15 reps',
+          working_sets_count: 3,
+          reps_summary: '12–15 reps',
+          load_summary: '25 lbs DBs · 1–2 RIR',
+          rest_display: '60–90 sec',
+          rest_seconds: 75,
+          execution_cue: 'Optional medial-delt isolation — skip if short on time.',
+          sets: makeSets({
+            workingCount: 3,
+            repsDisplay: '12–15',
+            repsMin: 12,
+            repsMax: 15,
+            weightLbs: 25,
+            intensityLabel: '1–2 RIR · Optional',
           }),
         },
       ];
@@ -1054,11 +1143,46 @@ function buildPplWeek(week: number): DayWorkout[] {
         },
   };
 
-  // DAY 5: Upper (Volume/Speed Bench + Upper Maintenance) — OR Week 8 1RM MAX TEST!
+  // DAY 5 (Friday · Upper): Rolling Cadence
+  // - Weeks 1–6: Week (w + 1) Day 1 Heavy Bench (Fri Dec 11 = W2 190 lbs; Fri Dec 18 = W3 195 lbs; etc.)
+  // - Week 7: Week 8 Active Taper (3×3 @ 140 lbs)
+  // - Week 8: 1RM MAX TEST (235 → 255 → 275 lbs)
+  const nextHeavyWeek = Math.min(8, week + 1);
+  const closeGripRow =
+    nextHeavyWeek <= 4
+      ? MASTER_SCHEDULE_ROWS.find(
+          (r) => r.week === nextHeavyWeek && r.session === 'Day 1' && r.id.endsWith('_2')
+        )
+      : undefined;
+
   const day5Exercises: ExercisePrescription[] = isPeakWeek
     ? getDay2PrimaryBenchExercises(8)
     : [
-        ...getDay2PrimaryBenchExercises(week),
+        ...getDay1PrimaryBenchExercises(`ppl_w${week}_d5`, nextHeavyWeek),
+        ...(closeGripRow
+          ? [
+              {
+                id: `ppl_w${week}_d5_close_grip`,
+                name: 'Close-Grip Bench Press',
+                category: 'secondary_compound' as ExerciseCategory,
+                sets_summary: `${closeGripRow.sets} sets × ${closeGripRow.reps} reps`,
+                working_sets_count: closeGripRow.sets,
+                reps_summary: `${closeGripRow.reps} reps`,
+                load_summary: `${closeGripRow.loadDisplay} (${closeGripRow.intensity})`,
+                rest_display: closeGripRow.rest,
+                rest_seconds: closeGripRow.restSeconds,
+                execution_cue: `${closeGripRow.notes}. Triceps lockout & chest drive.`,
+                sets: makeSets({
+                  workingCount: closeGripRow.sets,
+                  repsDisplay: closeGripRow.reps,
+                  repsMin: 8,
+                  repsMax: 8,
+                  weightLbs: closeGripRow.loadLbs,
+                  intensityLabel: `${closeGripRow.intensity} · Lockout`,
+                }),
+              },
+            ]
+          : []),
         {
           id: `ppl_w${week}_d5_pulldown`,
           name: 'Lat Pulldown',
@@ -1082,26 +1206,6 @@ function buildPplWeek(week: number): DayWorkout[] {
           }),
         },
         {
-          id: `ppl_w${week}_d5_incline`,
-          name: 'Moderate Incline Press (DB or Machine)',
-          category: 'secondary_compound',
-          sets_summary: '2 working sets × 8–10 reps',
-          working_sets_count: 2,
-          reps_summary: '8–10 reps',
-          load_summary: '60 lbs DBs · RPE 8',
-          rest_display: '2 min',
-          rest_seconds: 120,
-          execution_cue: 'Controlled hypertrophy stimulus — strictly preserve chest recovery for next week’s Heavy Bench.',
-          sets: makeSets({
-            workingCount: 2,
-            repsDisplay: '8–10',
-            repsMin: 8,
-            repsMax: 10,
-            weightLbs: 60,
-            intensityLabel: 'RPE 8 · 2 RIR',
-          }),
-        },
-        {
           id: `ppl_w${week}_d5_row`,
           name: 'Cable or Chest-Supported Row',
           category: 'secondary_compound',
@@ -1121,33 +1225,6 @@ function buildPplWeek(week: number): DayWorkout[] {
             intensityLabel: '1–2 RIR',
           }),
         },
-        {
-          id: `ppl_w${week}_d5_arms`,
-          name:
-            week <= 4
-              ? 'Bicep Curls / Tricep Rope Pushdowns Finisher'
-              : 'Face Pulls (Rear Delt Maintenance)',
-          category: 'accessory',
-          is_optional: week <= 4,
-          sets_summary: week <= 4 ? '2 sets × 10–12 reps' : '3 sets × 12 reps',
-          working_sets_count: week <= 4 ? 2 : 3,
-          reps_summary: week <= 4 ? '10–12 reps' : '12 reps',
-          load_summary: week <= 4 ? '35 lbs · RPE 8' : '55 lbs · RPE 7–8',
-          rest_display: '60–90 sec',
-          rest_seconds: 70,
-          execution_cue:
-            week <= 4
-              ? 'Quick arms pump finisher — skip if approaching 45-min cap or fatigued.'
-              : 'Scapular retraction & posterior cuff health.',
-          sets: makeSets({
-            workingCount: week <= 4 ? 2 : 3,
-            repsDisplay: week <= 4 ? '10–12' : '12',
-            repsMin: week <= 4 ? 10 : 12,
-            repsMax: 12,
-            weightLbs: week <= 4 ? 35 : 55,
-            intensityLabel: week <= 4 ? 'RPE 8 · Optional' : 'RPE 7–8',
-          }),
-        },
       ];
 
   const day5: DayWorkout = {
@@ -1157,14 +1234,14 @@ function buildPplWeek(week: number): DayWorkout[] {
     day_label: 'Day 5',
     title: isPeakWeek
       ? '1RM Max Test · 275 Goal'
-      : week <= 4
-      ? 'Upper · Paused Bench'
-      : 'Upper · Speed Bench',
+      : nextHeavyWeek === 8
+      ? 'Upper · Active Taper'
+      : `Upper · W${nextHeavyWeek} Heavy Bench`,
     subtitle: isPeakWeek
       ? 'Peak Execution Day: Warm-up Ramp + 235 / 255 / 275 lbs Attempts'
-      : week <= 4
-      ? '5×5 2-Second Paused Bench + Upper Maintenance (<= 45 mins)'
-      : '6×3 Dynamic Effort Speed Bench + Upper Maintenance (<= 45 mins)',
+      : nextHeavyWeek === 8
+      ? 'Week 8 Active Taper (3×3 @ 140 lbs) + Upper Maintenance'
+      : `Week ${nextHeavyWeek} Day 1 Heavy Bench Protocol (96h+ recovery) + Upper Maintenance`,
     phase_id: phaseId,
     is_rest_day: false,
     max_duration_minutes: isPeakWeek ? 60 : 45,
@@ -1336,10 +1413,20 @@ function buildPplWeek(week: number): DayWorkout[] {
     week_number: week,
     day_number: 1,
     day_label: 'Day 1',
-    title: isPeakWeek ? 'Push · Active Taper' : 'Push · Heavy Bench',
+    title: isPeakWeek
+      ? 'Push · Active Recovery'
+      : week === 1
+      ? 'Push · Heavy Bench'
+      : week <= 4
+      ? 'Push · Paused Bench'
+      : 'Push · Speed Bench',
     subtitle: isPeakWeek
-      ? 'Early-Week Deload Speed Bench (60%) + Light Blood Flow'
-      : `Week ${week} Primary Heavy Bench Protocol + Streamlined Push (<= 45 mins)`,
+      ? 'Final Upper-Body Mobility & Recovery Window Before Friday 1RM Test'
+      : week === 1
+      ? 'Week 1 Primary Heavy Bench Protocol (3×4 @ 185 lbs) + Push Accessories'
+      : week <= 4
+      ? `Week ${week} Day 2 Paused Bench (5×5 @ ${150 + week * 5} lbs) + Face Pulls & Triceps`
+      : `Week ${week} Day 2 Speed Bench (6×3 @ ${150 + (week - 5) * 5} lbs) + Face Pulls & Triceps`,
     phase_id: phaseId,
     is_rest_day: false,
     max_duration_minutes: 45,
@@ -1456,16 +1543,14 @@ function buildUpperLower4DayWeek(week: number): DayWorkout[] {
   const ppl = buildPplWeek(week);
   const phaseId = getPhaseForWeek(week).phase_id;
 
-  // Map Upper 1 (Push Bench + key Pull rows), Lower 1 (Legs 1), Rest, Upper 2 (Day 5), Lower 2 (Day 6), Rest (HIIT), Rest
+  // Map Upper 1 (Day 1 Push Bench + Pull rows), Lower 1 (Legs 1), Rest, Upper 2 (Day 5), Lower 2 (Day 6), Rest (HIIT), Rest
   const upper1Exercises: ExercisePrescription[] =
     week === 8
       ? ppl[0].exercises
       : [
-          ...getDay1PrimaryBenchExercises(`ul_w${week}_d1`, week),
+          ...ppl[0].exercises.filter((e) => !e.is_optional),
           ppl[1].exercises[0], // Pull-ups
-          ppl[0].exercises.find((e) => e.id.includes('_incline'))!,
           ppl[1].exercises[1], // Row
-          ppl[0].exercises.find((e) => e.id.includes('_triceps'))!,
         ];
 
   return [
@@ -1474,8 +1559,15 @@ function buildUpperLower4DayWeek(week: number): DayWorkout[] {
       session_id: `ul_w${week}_d1`,
       day_number: 1,
       day_label: 'Day 1',
-      title: week === 8 ? 'Upper 1 · Taper' : 'Upper 1 · Heavy Bench',
-      subtitle: 'Heavy Bench Protocol + Balanced Upper Compound Pull & Press (<= 45 mins)',
+      title:
+        week === 8
+          ? 'Upper 1 · Recovery'
+          : week === 1
+          ? 'Upper 1 · Heavy Bench'
+          : week <= 4
+          ? 'Upper 1 · Paused Bench'
+          : 'Upper 1 · Speed Bench',
+      subtitle: ppl[0].subtitle,
       exercises: upper1Exercises,
     },
     {
@@ -1497,12 +1589,7 @@ function buildUpperLower4DayWeek(week: number): DayWorkout[] {
       session_id: `ul_w${week}_d4`,
       day_number: 4,
       day_label: 'Day 4',
-      title:
-        week === 8
-          ? 'Upper 2 · 1RM Max Test'
-          : week <= 4
-          ? 'Upper 2 · Paused Bench'
-          : 'Upper 2 · Speed Bench',
+      title: ppl[4].title.replace('Upper ·', 'Upper 2 ·'),
     },
     {
       ...ppl[5],

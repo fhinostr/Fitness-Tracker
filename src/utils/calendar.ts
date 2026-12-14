@@ -1,5 +1,7 @@
 import { SplitVariant } from '../types/workout';
 
+export const PROGRAM_START_MONDAY_DEFAULT = '2026-12-07';
+
 export const WEEKDAY_NAMES = [
   'Monday',
   'Tuesday',
@@ -114,7 +116,7 @@ export function getTodayProgramContext(
     0,
     0
   );
-  const defaultMonday = getMondayOfWeek(todayMidnight);
+  const defaultMonday = parseLocalIsoDate(PROGRAM_START_MONDAY_DEFAULT);
   const rawStart = programStartDateIso
     ? getMondayOfWeek(parseLocalIsoDate(programStartDateIso))
     : defaultMonday;

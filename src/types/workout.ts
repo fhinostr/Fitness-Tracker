@@ -129,6 +129,7 @@ export interface ExerciseSubstitution {
 }
 
 export interface WorkoutStoreState {
+  protocolVersion?: number;
   splitVariant: SplitVariant;
   selectedWeek: number;
   selectedDay: number;

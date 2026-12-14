@@ -22,23 +22,82 @@ import {
   getMondayOfWeek,
   getTodayProgramContext,
   parseLocalIsoDate,
+  PROGRAM_START_MONDAY_DEFAULT,
   toLocalIsoDate,
 } from '../utils/calendar';
 
 const STORAGE_KEY = 'bench275_workout_tracker_v1';
+const PROTOCOL_VERSION = 2;
+
+function markExerciseDone(
+  exercise: ExercisePrescription,
+  isoTimestamp: string
+): ExerciseVerification {
+  const sets: Record<number, LoggedSetState> = {};
+  for (const s of exercise.sets) {
+    sets[s.set_index] = {
+      completed: true,
+      actual_weight_lbs:
+        s.target_weight_lbs != null ? String(s.target_weight_lbs) : '',
+      actual_reps: String(s.target_reps_max || s.target_reps_min),
+      completed_at: isoTimestamp,
+    };
+  }
+  return {
+    verified: true,
+    skipped: false,
+    verified_at: isoTimestamp,
+    sets,
+  };
+}
+
+/**
+ * Seeds the completed sessions explicitly logged in Section 1 of the Google Doc:
+ * - Week 1, Day 1 (Heavy Bench 3x4 @ 185 lbs + accessories)
+ * - Week 1, Day 2 (Paused Bench 5x5 @ 155 lbs on Mon Dec 7)
+ * - Week 2, Day 1 (Heavy Bench 3x4 @ 190 lbs + Close-Grip 3x8 @ 155 lbs on Fri Dec 11)
+ */
+function buildProtocolSeedExercises(): Record<string, ExerciseVerification> {
+  const seeded: Record<string, ExerciseVerification> = {};
+  const w1Days = getWeekWorkouts('PPL_UL_5DAY', 1);
+
+  // Week 1 Day 1 (Dec 7)
+  const w1d1Stamp = '2026-12-07T18:00:00.000Z';
+  for (const ex of w1Days[0].exercises) {
+    seeded[ex.id] = markExerciseDone(ex, w1d1Stamp);
+  }
+
+  // Week 1 Day 2 Paused Bench (Dec 7)
+  const w1Bench2Days = getWeekWorkouts('BENCH_2DAY', 1);
+  for (const ex of w1Bench2Days[1].exercises) {
+    seeded[ex.id] = markExerciseDone(ex, w1d1Stamp);
+  }
+
+  // Week 2 Day 1 Heavy Bench completed on Friday, Dec 11 (PPL Week 1 Day 5)
+  const w2d1Stamp = '2026-12-11T18:00:00.000Z';
+  for (const ex of w1Days[4].exercises) {
+    seeded[ex.id] = markExerciseDone(ex, w2d1Stamp);
+  }
+
+  return seeded;
+}
 
 function createDefaultState(): WorkoutStoreState {
   const now = new Date();
-  const mondayIso = toLocalIsoDate(getMondayOfWeek(now));
-  const ctx = getTodayProgramContext(mondayIso, 'PPL_UL_5DAY', now);
+  const ctx = getTodayProgramContext(
+    PROGRAM_START_MONDAY_DEFAULT,
+    'PPL_UL_5DAY',
+    now
+  );
   return {
+    protocolVersion: PROTOCOL_VERSION,
     splitVariant: 'PPL_UL_5DAY',
     selectedWeek: ctx.activeWeek,
     selectedDay: ctx.scheduledDayNumber,
     programStartDate: ctx.programStartMondayIso,
     lastAutoSyncedDate: ctx.todayIso,
     theme: 'dark',
-    exercises: {},
+    exercises: buildProtocolSeedExercises(),
     substitutions: {},
     cardio: {},
     sessionNotes: {},
@@ -73,16 +132,25 @@ function loadInitialState(): WorkoutStoreState {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<WorkoutStoreState>;
     const split = parsed.splitVariant ?? defaults.splitVariant;
-    const startDate = parsed.programStartDate ?? defaults.programStartDate;
+    const needsProtocolSync = (parsed.protocolVersion ?? 1) < PROTOCOL_VERSION;
+    const startDate = needsProtocolSync
+      ? PROGRAM_START_MONDAY_DEFAULT
+      : parsed.programStartDate ?? defaults.programStartDate;
     const todayCtx = getTodayProgramContext(startDate, split, new Date());
 
-    // Whenever the app opens on a new calendar day (or has never synced a date yet),
+    // Whenever the app opens on a new calendar day (or protocol updated),
     // automatically open today's scheduled Week & Day workout!
-    const shouldAutoSyncToToday = parsed.lastAutoSyncedDate !== todayCtx.todayIso;
+    const shouldAutoSyncToToday =
+      needsProtocolSync || parsed.lastAutoSyncedDate !== todayCtx.todayIso;
+
+    const mergedExercises = needsProtocolSync
+      ? { ...buildProtocolSeedExercises(), ...(parsed.exercises ?? {}) }
+      : parsed.exercises ?? {};
 
     return {
       ...defaults,
       ...parsed,
+      protocolVersion: PROTOCOL_VERSION,
       splitVariant: split,
       programStartDate: todayCtx.programStartMondayIso,
       selectedWeek: shouldAutoSyncToToday
@@ -92,7 +160,7 @@ function loadInitialState(): WorkoutStoreState {
         ? todayCtx.scheduledDayNumber
         : parsed.selectedDay ?? todayCtx.scheduledDayNumber,
       lastAutoSyncedDate: todayCtx.todayIso,
-      exercises: parsed.exercises ?? {},
+      exercises: mergedExercises,
       substitutions: parsed.substitutions ?? {},
       cardio: parsed.cardio ?? {},
       sessionNotes: parsed.sessionNotes ?? {},
@@ -774,11 +842,11 @@ export function useWorkoutStore() {
 
     for (let w = 1; w <= 8; w++) {
       const phase = getPhaseForWeek(w);
-      const weekDays = getWeekWorkouts('PPL_UL_5DAY', w);
+      const benchDays = getWeekWorkouts('BENCH_2DAY', w);
       const primaryEx =
         w === 8
-          ? weekDays[4].exercises.find((e) => e.id === 'bench_w8_attempt_3')!
-          : weekDays[0].exercises.find((e) => e.id === `bench_primary_w${w}_d1`)!;
+          ? benchDays[1].exercises.find((e) => e.id === 'bench_w8_attempt_3')!
+          : benchDays[0].exercises.find((e) => e.id === `bench_primary_w${w}_d1`)!;
 
       const exState = state.exercises[primaryEx.id];
       const workingSets = primaryEx.sets.filter((s) => !s.is_warmup);
