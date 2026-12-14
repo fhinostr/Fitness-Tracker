@@ -8,6 +8,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { AccountModal } from './components/AccountModal';
 import { DashboardHome } from './components/DashboardHome';
 import {
   BeforeInstallPromptEvent,
@@ -18,6 +19,7 @@ import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
 import { getWeekWorkouts } from './data/programData';
 import { getLibraryProtocolWeek } from './data/protocolsLibrary';
+import { useAuthStore } from './hooks/useAuthStore';
 import { useWorkoutStore } from './hooks/useWorkoutStore';
 import { getDayCalendarLabel } from './utils/calendar';
 import { computeGamificationSummary } from './utils/gamification';
@@ -25,6 +27,16 @@ import { computeGamificationSummary } from './utils/gamification';
 type ActiveTab = 'dashboard' | 'workout';
 
 export const App: React.FC = () => {
+  const {
+    accounts,
+    activeAccount,
+    loginToAccount,
+    loginWithUsername,
+    createAccount,
+    logout,
+    deleteAccount,
+  } = useAuthStore();
+
   const {
     state,
     todayContext,
@@ -46,13 +58,14 @@ export const App: React.FC = () => {
     resetAllProgress,
     getDayProgress,
     getWeeklyProgressionAudit,
-  } = useWorkoutStore();
+  } = useWorkoutStore(activeAccount);
 
   // Opens directly on the Dashboard!
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
   const [soundFxEnabled, setSoundFxEnabled] = useState<boolean>(true);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
+  const [accountModalOpen, setAccountModalOpen] = useState<boolean>(false);
   const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -165,6 +178,22 @@ export const App: React.FC = () => {
 
           {/* Minimal Utility Icons */}
           <div className="header-controls">
+            <button
+              type="button"
+              className="account-pill-btn"
+              onClick={() => setAccountModalOpen(true)}
+              title="Switch Athlete Account"
+            >
+              <span className="account-avatar-dot">
+                {activeAccount
+                  ? activeAccount.name.trim().charAt(0).toUpperCase() || 'A'
+                  : '?'}
+              </span>
+              <span className="account-pill-name">
+                {activeAccount ? activeAccount.name : 'Sign In'}
+              </span>
+            </button>
+
             <button
               type="button"
               className={`icon-btn ${soundFxEnabled ? 'icon-btn-active' : ''}`}
@@ -281,6 +310,34 @@ export const App: React.FC = () => {
         onClose={() => setPhoneModalOpen(false)}
         installPrompt={installPrompt}
         onTriggerNativeInstall={handleNativeInstall}
+      />
+
+      <AccountModal
+        isOpen={accountModalOpen}
+        isGateMode={!activeAccount}
+        accounts={accounts}
+        activeAccount={activeAccount}
+        onClose={() => setAccountModalOpen(false)}
+        onLoginAccount={(accountId, pinAttempt) => {
+          const res = loginToAccount(accountId, pinAttempt);
+          if (res.ok) setActiveTab('dashboard');
+          return res;
+        }}
+        onLoginUsername={(username, pinAttempt) => {
+          const res = loginWithUsername(username, pinAttempt);
+          if (res.ok) setActiveTab('dashboard');
+          return res;
+        }}
+        onCreateAccount={(opts) => {
+          const res = createAccount(opts);
+          if (res.ok) setActiveTab('dashboard');
+          return res;
+        }}
+        onLogout={() => {
+          logout();
+          setActiveTab('dashboard');
+        }}
+        onDeleteAccount={deleteAccount}
       />
     </div>
   );

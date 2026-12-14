@@ -16,9 +16,14 @@ import {
   ProtocolId,
   ProtocolTrack,
   SplitVariant,
+  UserAccount,
   WeeklyProgressionResult,
   WorkoutStoreState,
 } from '../types/workout';
+import {
+  getAccountStorageKey,
+  LEGACY_STORAGE_KEY,
+} from './useAuthStore';
 
 import {
   getMondayOfWeek,
@@ -28,7 +33,6 @@ import {
   toLocalIsoDate,
 } from '../utils/calendar';
 
-const STORAGE_KEY = 'bench275_workout_tracker_v1';
 const PROTOCOL_VERSION = 2;
 
 function markExerciseDone(
@@ -84,24 +88,27 @@ function buildProtocolSeedExercises(): Record<string, ExerciseVerification> {
   return seeded;
 }
 
-function createDefaultState(): WorkoutStoreState {
+function createDefaultStateForAccount(
+  account: UserAccount | null
+): WorkoutStoreState {
   const now = new Date();
-  const ctx = getTodayProgramContext(
-    PROGRAM_START_MONDAY_DEFAULT,
-    'PPL_UL_5DAY',
-    now
-  );
+  const isPrimaryFlavio = !account || account.id === 'flavio';
+  const startMonday = isPrimaryFlavio
+    ? PROGRAM_START_MONDAY_DEFAULT
+    : toLocalIsoDate(getMondayOfWeek(now));
+  const ctx = getTodayProgramContext(startMonday, 'PPL_UL_5DAY', now);
+
   return {
     protocolVersion: PROTOCOL_VERSION,
-    protocolId: 'bench_275',
-    protocolTrack: 'strength',
+    protocolId: account?.defaultProtocolId ?? 'bench_275',
+    protocolTrack: account?.defaultTrack ?? 'strength',
     splitVariant: 'PPL_UL_5DAY',
-    selectedWeek: ctx.activeWeek,
+    selectedWeek: isPrimaryFlavio ? ctx.activeWeek : 1,
     selectedDay: ctx.scheduledDayNumber,
     programStartDate: ctx.programStartMondayIso,
     lastAutoSyncedDate: ctx.todayIso,
     theme: 'dark',
-    exercises: buildProtocolSeedExercises(),
+    exercises: isPrimaryFlavio ? buildProtocolSeedExercises() : {},
     substitutions: {},
     cardio: {},
     sessionNotes: {},
@@ -129,21 +136,31 @@ function computeRecommendedSetLbs(
   return prescription.target_weight_lbs;
 }
 
-function loadInitialState(): WorkoutStoreState {
-  const defaults = createDefaultState();
+function loadStateForAccount(
+  account: UserAccount | null
+): WorkoutStoreState {
+  const defaults = createDefaultStateForAccount(account);
+  if (!account) return defaults;
+
+  const storageKey = getAccountStorageKey(account.id);
+  const isPrimaryFlavio = account.id === 'flavio';
+
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(storageKey);
+    if (!raw && isPrimaryFlavio) {
+      raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    }
     if (!raw) return defaults;
+
     const parsed = JSON.parse(raw) as Partial<WorkoutStoreState>;
     const split = parsed.splitVariant ?? defaults.splitVariant;
-    const needsProtocolSync = (parsed.protocolVersion ?? 1) < PROTOCOL_VERSION;
+    const needsProtocolSync =
+      isPrimaryFlavio && (parsed.protocolVersion ?? 1) < PROTOCOL_VERSION;
     const startDate = needsProtocolSync
       ? PROGRAM_START_MONDAY_DEFAULT
       : parsed.programStartDate ?? defaults.programStartDate;
     const todayCtx = getTodayProgramContext(startDate, split, new Date());
 
-    // Whenever the app opens on a new calendar day (or protocol updated),
-    // automatically open today's scheduled Week & Day workout!
     const shouldAutoSyncToToday =
       needsProtocolSync || parsed.lastAutoSyncedDate !== todayCtx.todayIso;
 
@@ -176,9 +193,18 @@ function loadInitialState(): WorkoutStoreState {
   }
 }
 
-export function useWorkoutStore() {
-  const [state, setState] = useState<WorkoutStoreState>(loadInitialState);
+export function useWorkoutStore(activeAccount: UserAccount | null) {
+  const activeAccountId = activeAccount?.id ?? null;
+  const [state, setState] = useState<WorkoutStoreState>(() =>
+    loadStateForAccount(activeAccount)
+  );
   const [nowDate, setNowDate] = useState<Date>(() => new Date());
+
+  // Reload state whenever the signed-in user switches accounts
+  useEffect(() => {
+    setState(loadStateForAccount(activeAccount));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeAccountId]);
 
   // Refresh live date once per minute so leaving the app open across midnight updates Today automatically
   useEffect(() => {
@@ -204,12 +230,16 @@ export function useWorkoutStore() {
   }, []);
 
   useEffect(() => {
+    if (!activeAccountId) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(
+        getAccountStorageKey(activeAccountId),
+        JSON.stringify(state)
+      );
     } catch {
       // Ignore quota errors
     }
-  }, [state]);
+  }, [state, activeAccountId]);
 
   const todayContext = getTodayProgramContext(
     state.programStartDate,

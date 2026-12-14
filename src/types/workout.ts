@@ -174,3 +174,18 @@ export interface WeeklyProgressionResult {
   advanceLoad: boolean;
   nextWeightLbs: number;
 }
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  username: string;
+  pinHash?: string; // optional 4-digit PIN hash
+  defaultProtocolId: ProtocolId;
+  defaultTrack: ProtocolTrack;
+  createdAt: string;
+}
+
+export interface AuthStoreState {
+  accounts: UserAccount[];
+  activeAccountId: string | null;
+}
