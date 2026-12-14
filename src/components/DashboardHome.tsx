@@ -16,8 +16,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { getPhaseForWeek } from '../data/programData';
+import { PROTOCOL_OPTIONS } from '../data/protocolsLibrary';
 import {
   DayWorkout,
+  ProtocolId,
+  ProtocolTrack,
   SplitVariant,
   WeeklyProgressionResult,
 } from '../types/workout';
@@ -25,6 +28,8 @@ import { getDayCalendarLabel, TodayProgramContext } from '../utils/calendar';
 import { AchievementBadge, GamificationSummary } from '../utils/gamification';
 
 interface DashboardHomeProps {
+  protocolId: ProtocolId;
+  protocolTrack: ProtocolTrack;
   splitVariant: SplitVariant;
   selectedWeek: number;
   weekDays: DayWorkout[];
@@ -45,6 +50,8 @@ interface DashboardHomeProps {
     verifiedRequired: number;
     isDayComplete: boolean;
   };
+  onSelectProtocol: (protocolId: ProtocolId) => void;
+  onSelectTrack: (track: ProtocolTrack) => void;
   onSelectSplit: (split: SplitVariant) => void;
   onSelectWeek: (week: number) => void;
   onSelectDay: (dayNumber: number) => void;
@@ -82,6 +89,8 @@ function renderSmallBadgeIcon(key: AchievementBadge['iconKey']) {
 }
 
 export const DashboardHome: React.FC<DashboardHomeProps> = ({
+  protocolId,
+  protocolTrack,
   splitVariant,
   selectedWeek,
   weekDays,
@@ -91,18 +100,30 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   gamification,
   progressionAudit,
   getDayProgress,
+  onSelectProtocol,
+  onSelectTrack,
   onSelectSplit,
   onSelectWeek,
   onSelectDay,
   onJumpToToday,
   onStartWorkout,
 }) => {
+  const isBenchProtocol = protocolId === 'bench_275';
+  const activeProtocolMeta =
+    PROTOCOL_OPTIONS.find((p) => p.id === protocolId) ?? PROTOCOL_OPTIONS[0];
+  const effectiveSplit: SplitVariant = isBenchProtocol
+    ? splitVariant
+    : 'PPL_UL_5DAY';
+  const displayWeekForCal = isBenchProtocol
+    ? currentDay.week_number
+    : todayContext.activeWeek;
+
   const phase = getPhaseForWeek(selectedWeek);
   const currentCal = getDayCalendarLabel(
     todayContext.programStartMondayIso,
-    currentDay.week_number,
+    displayWeekForCal,
     currentDay.day_number,
-    splitVariant
+    effectiveSplit
   );
   const isTodaySelected = currentCal.isoDate === todayContext.todayIso;
 
@@ -212,8 +233,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         <div className="callout-info">
           <div className="callout-day-line">
             <span>
-              WEEK {selectedWeek} · {currentCal.weekdayName.toUpperCase()} ·{' '}
-              {currentCal.shortDate}
+              {isBenchProtocol
+                ? `WEEK ${selectedWeek} · `
+                : `${activeProtocolMeta.shortName.toUpperCase()} · `}
+              {currentCal.weekdayName.toUpperCase()} · {currentCal.shortDate}
             </span>
             {isTodaySelected && <span className="live-today-tag">TODAY</span>}
           </div>
@@ -242,77 +265,146 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </button>
       </section>
 
-      {/* 3. CURRENT SPLIT · PHASE · WEEK & DAY SELECTOR */}
+      {/* 3. WORKOUT PROTOCOL · SPLIT / TRACK · WEEK & DAY SELECTOR */}
       <section className="dash-card plan-focus-card">
-        {/* Split Switcher */}
+        {/* Protocol Library Switcher */}
         <div className="plan-row-between">
-          <span className="section-micro-label">CURRENT SPLIT</span>
-          {!isTodaySelected && (
-            <button
-              type="button"
-              className="today-reset-link"
-              onClick={onJumpToToday}
-            >
-              Jump to Today ({todayContext.weekdayShort})
-            </button>
-          )}
+          <span className="section-micro-label">WORKOUT PROTOCOL</span>
+          <span className="section-micro-value">
+            {activeProtocolMeta.durationBadge}
+          </span>
         </div>
 
-        <div className="split-pills-row">
-          {(
-            [
-              { id: 'PPL_UL_5DAY', label: '5-Day PPL-UL' },
-              { id: 'BENCH_2DAY', label: '2-Day Bench' },
-              { id: 'UL_UL_4DAY', label: '4-Day Upper/Lower' },
-            ] as Array<{ id: SplitVariant; label: string }>
-          ).map((sp) => (
+        <div className="protocol-pills-grid">
+          {PROTOCOL_OPTIONS.map((proto) => (
             <button
-              key={sp.id}
+              key={proto.id}
               type="button"
-              className={`clean-pill ${splitVariant === sp.id ? 'active' : ''}`}
-              onClick={() => onSelectSplit(sp.id)}
+              className={`protocol-pill ${
+                protocolId === proto.id ? 'active' : ''
+              }`}
+              onClick={() => onSelectProtocol(proto.id)}
             >
-              {sp.label}
+              <span className="proto-pill-name">{proto.shortName}</span>
+              <span className="proto-pill-dur">{proto.durationBadge}</span>
             </button>
           ))}
         </div>
 
-        {/* Week & Phase Selector */}
-        <div className="plan-row-between" style={{ marginTop: 6 }}>
-          <span className="section-micro-label">
-            PHASE {phase.number}: {phase.short_name.toUpperCase()}
-          </span>
-          <span className="section-micro-value">WEEK {selectedWeek} OF 8</span>
-        </div>
+        {isBenchProtocol ? (
+          <>
+            {/* Split Switcher */}
+            <div className="plan-row-between" style={{ marginTop: 6 }}>
+              <span className="section-micro-label">CURRENT SPLIT</span>
+              {!isTodaySelected && (
+                <button
+                  type="button"
+                  className="today-reset-link"
+                  onClick={onJumpToToday}
+                >
+                  Jump to Today ({todayContext.weekdayShort})
+                </button>
+              )}
+            </div>
 
-        <div className="week-chips-strip">
-          {Array.from({ length: 8 }, (_, idx) => {
-            const w = idx + 1;
-            const isCur = w === selectedWeek;
-            const isCalWk = w === todayContext.activeWeek;
-            return (
+            <div className="split-pills-row">
+              {(
+                [
+                  { id: 'PPL_UL_5DAY', label: '5-Day PPL-UL' },
+                  { id: 'BENCH_2DAY', label: '2-Day Bench' },
+                  { id: 'UL_UL_4DAY', label: '4-Day Upper/Lower' },
+                ] as Array<{ id: SplitVariant; label: string }>
+              ).map((sp) => (
+                <button
+                  key={sp.id}
+                  type="button"
+                  className={`clean-pill ${
+                    splitVariant === sp.id ? 'active' : ''
+                  }`}
+                  onClick={() => onSelectSplit(sp.id)}
+                >
+                  {sp.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Week & Phase Selector */}
+            <div className="plan-row-between" style={{ marginTop: 6 }}>
+              <span className="section-micro-label">
+                PHASE {phase.number}: {phase.short_name.toUpperCase()}
+              </span>
+              <span className="section-micro-value">
+                WEEK {selectedWeek} OF 8
+              </span>
+            </div>
+
+            <div className="week-chips-strip">
+              {Array.from({ length: 8 }, (_, idx) => {
+                const w = idx + 1;
+                const isCur = w === selectedWeek;
+                const isCalWk = w === todayContext.activeWeek;
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    className={`wk-chip ${isCur ? 'active' : ''} ${
+                      isCalWk ? 'is-cal-wk' : ''
+                    }`}
+                    onClick={() => onSelectWeek(w)}
+                  >
+                    W{w}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Track A / Track B Switcher for Library Protocols */}
+            <div className="plan-row-between" style={{ marginTop: 6 }}>
+              <span className="section-micro-label">TRAINING TRACK</span>
+              {!isTodaySelected && (
+                <button
+                  type="button"
+                  className="today-reset-link"
+                  onClick={onJumpToToday}
+                >
+                  Jump to Today ({todayContext.weekdayShort})
+                </button>
+              )}
+            </div>
+
+            <div className="track-pills-row">
               <button
-                key={w}
                 type="button"
-                className={`wk-chip ${isCur ? 'active' : ''} ${
-                  isCalWk ? 'is-cal-wk' : ''
+                className={`clean-pill ${
+                  protocolTrack === 'strength' ? 'active' : ''
                 }`}
-                onClick={() => onSelectWeek(w)}
+                onClick={() => onSelectTrack('strength')}
               >
-                W{w}
+                Track A · Strength (5–8 Reps)
               </button>
-            );
-          })}
-        </div>
+              <button
+                type="button"
+                className={`clean-pill ${
+                  protocolTrack === 'hypertrophy' ? 'active' : ''
+                }`}
+                onClick={() => onSelectTrack('hypertrophy')}
+              >
+                Track B · Hypertrophy (8–15 Reps)
+              </button>
+            </div>
+          </>
+        )}
 
         {/* Day Selector Pills */}
         <div className="day-chips-strip">
           {weekDays.map((d) => {
             const cal = getDayCalendarLabel(
               todayContext.programStartMondayIso,
-              d.week_number,
+              displayWeekForCal,
               d.day_number,
-              splitVariant
+              effectiveSplit
             );
             const prog = getDayProgress(d);
             const isCur = d.day_number === currentDay.day_number;
@@ -328,7 +420,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
                 onClick={() => onSelectDay(d.day_number)}
               >
                 <span className="day-chip-name">{cal.weekdayShort}</span>
-                <span className="day-chip-num">{cal.shortDate.split(' ')[1]}</span>
+                <span className="day-chip-num">
+                  {cal.shortDate.split(' ')[1]}
+                </span>
                 {isToday && <span className="today-dot" />}
               </button>
             );
@@ -336,41 +430,47 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </div>
       </section>
 
-      {/* 3. ROAD TO 275 LBS & CONSISTENCY MATRIX (Compact Visuals) */}
-      <div className="dash-two-col">
-        <section className="dash-card">
-          <div className="plan-row-between">
-            <span className="section-micro-label">BENCH ROAD TO 275 LBS</span>
-            <span className="section-micro-value">
-              {gamification.passedProgressionWeeks}/8 STAGES
-            </span>
-          </div>
-          <div className="stages-mini-grid">
-            {progressionAudit.map((st) => (
-              <button
-                key={st.week}
-                type="button"
-                className={`stage-tile ${st.allSetsVerified ? 'cleared' : ''} ${
-                  st.week === selectedWeek ? 'selected' : ''
-                }`}
-                onClick={() => {
-                  onSelectWeek(st.week);
-                  onSelectDay(st.week === 8 && splitVariant === 'PPL_UL_5DAY' ? 5 : 1);
-                }}
-              >
-                <span className="stage-wk">W{st.week}</span>
-                <span className="stage-lbs">{st.prescribedWeightLbs}</span>
-                <span className="stage-reps">
-                  {st.prescribedSets}×{st.prescribedReps}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+      {/* 4. ROAD TO 275 LBS & CONSISTENCY MATRIX */}
+      <div className={isBenchProtocol ? 'dash-two-col' : ''}>
+        {isBenchProtocol && (
+          <section className="dash-card">
+            <div className="plan-row-between">
+              <span className="section-micro-label">BENCH ROAD TO 275 LBS</span>
+              <span className="section-micro-value">
+                {gamification.passedProgressionWeeks}/8 STAGES
+              </span>
+            </div>
+            <div className="stages-mini-grid">
+              {progressionAudit.map((st) => (
+                <button
+                  key={st.week}
+                  type="button"
+                  className={`stage-tile ${st.allSetsVerified ? 'cleared' : ''} ${
+                    st.week === selectedWeek ? 'selected' : ''
+                  }`}
+                  onClick={() => {
+                    onSelectWeek(st.week);
+                    onSelectDay(
+                      st.week === 8 && splitVariant === 'PPL_UL_5DAY' ? 5 : 1
+                    );
+                  }}
+                >
+                  <span className="stage-wk">W{st.week}</span>
+                  <span className="stage-lbs">{st.prescribedWeightLbs}</span>
+                  <span className="stage-reps">
+                    {st.prescribedSets}×{st.prescribedReps}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="dash-card">
           <div className="plan-row-between">
-            <span className="section-micro-label">8-WEEK HABIT GRID</span>
+            <span className="section-micro-label">
+              {isBenchProtocol ? '8-WEEK HABIT GRID' : 'WEEKLY HABIT GRID'}
+            </span>
             <span className="section-micro-value">
               {gamification.completedDaysCount} CLEARED
             </span>

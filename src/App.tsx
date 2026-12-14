@@ -17,6 +17,7 @@ import { ReinforcerOverlay } from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
 import { getWeekWorkouts } from './data/programData';
+import { getLibraryProtocolWeek } from './data/protocolsLibrary';
 import { useWorkoutStore } from './hooks/useWorkoutStore';
 import { getDayCalendarLabel } from './utils/calendar';
 import { computeGamificationSummary } from './utils/gamification';
@@ -27,6 +28,8 @@ export const App: React.FC = () => {
   const {
     state,
     todayContext,
+    setProtocolId,
+    setProtocolTrack,
     setSplitVariant,
     setSelectedWeek,
     setSelectedDay,
@@ -71,13 +74,18 @@ export const App: React.FC = () => {
     setPhoneModalOpen(false);
   };
 
-  const weekDays = getWeekWorkouts(state.splitVariant, state.selectedWeek);
+  const weekDays =
+    state.protocolId === 'bench_275'
+      ? getWeekWorkouts(state.splitVariant, state.selectedWeek)
+      : getLibraryProtocolWeek(state.protocolId, state.protocolTrack);
   const currentDay =
     weekDays.find((d) => d.day_number === state.selectedDay) ?? weekDays[0];
   const currentDayProgress = getDayProgress(currentDay);
   const progressionAudit = getWeeklyProgressionAudit();
 
   const gamification = computeGamificationSummary({
+    protocolId: state.protocolId,
+    protocolTrack: state.protocolTrack,
     splitVariant: state.splitVariant,
     exercisesState: state.exercises,
     cardioState: state.cardio,
@@ -87,11 +95,15 @@ export const App: React.FC = () => {
     getDayProgress,
   });
 
+  const effectiveSplit =
+    state.protocolId === 'bench_275' ? state.splitVariant : 'PPL_UL_5DAY';
   const currentDayCal = getDayCalendarLabel(
     todayContext.programStartMondayIso,
-    currentDay.week_number,
+    state.protocolId === 'bench_275'
+      ? currentDay.week_number
+      : todayContext.activeWeek,
     currentDay.day_number,
-    state.splitVariant
+    effectiveSplit
   );
 
   const handleStartTimer = (exerciseName: string, durationSeconds: number) => {
@@ -213,6 +225,8 @@ export const App: React.FC = () => {
       <main className="main-container">
         {activeTab === 'dashboard' ? (
           <DashboardHome
+            protocolId={state.protocolId}
+            protocolTrack={state.protocolTrack}
             splitVariant={state.splitVariant}
             selectedWeek={state.selectedWeek}
             weekDays={weekDays}
@@ -222,6 +236,8 @@ export const App: React.FC = () => {
             gamification={gamification}
             progressionAudit={progressionAudit}
             getDayProgress={getDayProgress}
+            onSelectProtocol={setProtocolId}
+            onSelectTrack={setProtocolTrack}
             onSelectSplit={setSplitVariant}
             onSelectWeek={setSelectedWeek}
             onSelectDay={setSelectedDay}

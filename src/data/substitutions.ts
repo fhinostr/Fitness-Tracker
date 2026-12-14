@@ -397,8 +397,8 @@ export function getSubstituteOptions(
     ];
   }
 
-  // Hamstring Curls
-  if (n.includes('hamstring')) {
+  // Hamstring Curls & RDLs
+  if (n.includes('hamstring') || n.includes('leg curl') || n.includes('rdl') || n.includes('romanian')) {
     return [
       {
         name: 'Seated Hamstring Curl Machine',
@@ -537,6 +537,54 @@ export function getSubstituteOptions(
         recommendedWorkingLbs: 155,
         unitHint: 'barbell',
         reason: 'Heavy standing plantarflexion',
+      },
+    ];
+  }
+
+  // Hip Abduction / Glute Kickbacks
+  if (n.includes('abduction') || n.includes('kickback')) {
+    return [
+      {
+        name: 'Banded Lateral Monster Walks',
+        recommendedWorkingLbs: null,
+        unitHint: 'band',
+        reason: 'Home / zero-machine glute medius activation',
+      },
+      {
+        name: 'Cable Glute Kickbacks',
+        recommendedWorkingLbs: 30,
+        unitHint: 'each leg',
+        reason: 'Direct glute max isolation',
+      },
+      {
+        name: 'Single-Leg Glute Bridge',
+        recommendedWorkingLbs: 35,
+        unitHint: 'DB on hip',
+        reason: 'Unilateral glute lockout without machines',
+      },
+    ];
+  }
+
+  // Push-ups
+  if (n.includes('push-up') || n.includes('pushup')) {
+    return [
+      {
+        name: 'Dumbbell Floor Press',
+        recommendedWorkingLbs: 55,
+        unitHint: 'each DB',
+        reason: 'Heavy dumbbell horizontal press',
+      },
+      {
+        name: 'Incline / Decline Push-Ups',
+        recommendedWorkingLbs: null,
+        unitHint: 'bodyweight',
+        reason: 'Adjust leverage for target rep range',
+      },
+      {
+        name: 'Close-Grip Tempo Push-Ups',
+        recommendedWorkingLbs: null,
+        unitHint: 'bodyweight',
+        reason: 'Triceps & inner-chest overload',
       },
     ];
   }

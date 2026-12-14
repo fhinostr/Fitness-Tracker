@@ -52,7 +52,7 @@ function detectVisualSpec(name: string): VisualSpec {
   if (n.includes('pushdown') || n.includes('tricep') || n.includes('dip') || n.includes('jm press')) {
     return { kind: 'tricep_ext', muscleTag: 'TRICEPS', equipmentTag: 'PRESSDOWN / EXTENSION' };
   }
-  if (n.includes('overhead press') || n.includes('shoulder press') || n.includes('landmine')) {
+  if (n.includes('pike push-up') || n.includes('overhead press') || n.includes('shoulder press') || n.includes('ohp') || n.includes('landmine')) {
     return { kind: 'overhead_press', muscleTag: 'SHOULDERS · TRICEPS', equipmentTag: 'OVERHEAD PRESS' };
   }
   if (n.includes('lateral raise')) {
@@ -61,32 +61,38 @@ function detectVisualSpec(name: string): VisualSpec {
   if (n.includes('face pull') || n.includes('rear delt') || n.includes('external rotation')) {
     return { kind: 'face_pull', muscleTag: 'REAR DELTS · CUFF', equipmentTag: 'POSTERIOR FLY / PULL' };
   }
-  if (n.includes('flies') || n.includes('fly') || n.includes('pec-deck')) {
+  if (n.includes('flies') || n.includes('fly') || n.includes('pec-deck') || n.includes('pec deck')) {
     return { kind: 'chest_fly', muscleTag: 'MID CHEST', equipmentTag: 'FLY / PEC-DECK' };
   }
   if (n.includes('pull-up') || n.includes('pullup') || n.includes('chin-up')) {
     return { kind: 'pullup', muscleTag: 'LATS · UPPER BACK', equipmentTag: 'PULL-UP BAR' };
   }
-  if (n.includes('pulldown') || n.includes('high row')) {
+  if (n.includes('pulldown') || n.includes('high row') || n.includes('pullover')) {
     return { kind: 'lat_pulldown', muscleTag: 'LATS', equipmentTag: 'VERTICAL PULL' };
   }
   if (n.includes('row')) {
     return { kind: 'horizontal_row', muscleTag: 'MID BACK · LATS', equipmentTag: 'HORIZONTAL ROW' };
   }
-  if (n.includes('bulgarian') || n.includes('lunge') || n.includes('single-leg press')) {
+  if (n.includes('bulgarian') || n.includes('lunge') || n.includes('single-leg press') || n.includes('step-up') || n.includes('cossack')) {
     return { kind: 'split_squat', muscleTag: 'QUADS · GLUTES', equipmentTag: 'UNILATERAL LEG' };
   }
-  if (n.includes('leg extension') || n.includes('sissy') || n.includes('goblet')) {
-    return { kind: 'leg_extension', muscleTag: 'QUADS', equipmentTag: 'QUAD EXTENSION' };
+  if (n.includes('leg extension') || n.includes('sissy') || n.includes('goblet') || n.includes('hip abduction')) {
+    return { kind: 'leg_extension', muscleTag: n.includes('abduction') ? 'GLUTE MEDIUS' : 'QUADS', equipmentTag: n.includes('abduction') ? 'ABDUCTION MACHINE' : 'QUAD EXTENSION' };
   }
   if (n.includes('hack squat') || n.includes('squat') || n.includes('leg press') || n.includes('pendulum')) {
     return { kind: 'hack_squat', muscleTag: 'QUADS · GLUTES', equipmentTag: 'COMPOUND SQUAT / SLED' };
   }
-  if (n.includes('glute bridge') || n.includes('hip thrust') || n.includes('pull-through')) {
-    return { kind: 'glute_bridge', muscleTag: 'GLUTES · POSTERIOR', equipmentTag: 'HIP EXTENSION' };
+  if (n.includes('glute bridge') || n.includes('hip thrust') || n.includes('pull-through') || n.includes('kickback')) {
+    return { kind: 'glute_bridge', muscleTag: 'GLUTES · POSTERIOR', equipmentTag: 'GLUTE / HIP EXTENSION' };
   }
   if (n.includes('calf') || n.includes('toe-press')) {
     return { kind: 'calf_raise', muscleTag: 'CALVES', equipmentTag: 'PLANTARFLEXION' };
+  }
+  if (n.includes('plank') || n.includes('hollow') || n.includes('hanging leg raise') || n.includes('cable crunch')) {
+    return { kind: 'mobility', muscleTag: 'CORE · ANTI-ROTATION', equipmentTag: 'CORE / STABILITY' };
+  }
+  if (n.includes('push-up') || n.includes('pushup') || n.includes('floor press')) {
+    return { kind: 'flat_bench', muscleTag: 'CHEST · TRICEPS · DELTS', equipmentTag: 'HORIZONTAL PRESS' };
   }
   if (
     n.includes('zone 2') ||

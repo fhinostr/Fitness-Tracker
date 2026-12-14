@@ -1,8 +1,11 @@
 import { getAllWeeksWorkouts } from '../data/programData';
+import { getLibraryProtocolWeek } from '../data/protocolsLibrary';
 import {
   CardioVerification,
   DayWorkout,
   ExerciseVerification,
+  ProtocolId,
+  ProtocolTrack,
   SplitVariant,
   WeeklyProgressionResult,
 } from '../types/workout';
@@ -107,6 +110,8 @@ export interface GamificationSummary {
 }
 
 export function computeGamificationSummary(opts: {
+  protocolId: ProtocolId;
+  protocolTrack: ProtocolTrack;
   splitVariant: SplitVariant;
   exercisesState: Record<string, ExerciseVerification>;
   cardioState: Record<string, CardioVerification>;
@@ -125,6 +130,8 @@ export function computeGamificationSummary(opts: {
   };
 }): GamificationSummary {
   const {
+    protocolId,
+    protocolTrack,
     splitVariant,
     exercisesState,
     cardioState,
@@ -134,7 +141,10 @@ export function computeGamificationSummary(opts: {
     getDayProgress,
   } = opts;
 
-  const allWeeks = getAllWeeksWorkouts(splitVariant);
+  const allWeeks =
+    protocolId === 'bench_275'
+      ? getAllWeeksWorkouts(splitVariant)
+      : [getLibraryProtocolWeek(protocolId, protocolTrack)];
 
   let baseXp = 0;
   let verifiedSetsCount = 0;

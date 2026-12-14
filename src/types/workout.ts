@@ -1,5 +1,14 @@
 export type SplitVariant = 'PPL_UL_5DAY' | 'BENCH_2DAY' | 'UL_UL_4DAY';
 
+export type ProtocolId =
+  | 'bench_275'
+  | 'optimal_intensity'
+  | 'mens_express'
+  | 'womens_express'
+  | 'home_workout';
+
+export type ProtocolTrack = 'strength' | 'hypertrophy';
+
 export type PhaseId =
   | 'phase_1_accumulation'
   | 'phase_2_intensification'
@@ -130,6 +139,8 @@ export interface ExerciseSubstitution {
 
 export interface WorkoutStoreState {
   protocolVersion?: number;
+  protocolId: ProtocolId;
+  protocolTrack: ProtocolTrack;
   splitVariant: SplitVariant;
   selectedWeek: number;
   selectedDay: number;

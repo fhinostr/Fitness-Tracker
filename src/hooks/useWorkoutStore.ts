@@ -13,6 +13,8 @@ import {
   ExerciseSubstitution,
   ExerciseVerification,
   LoggedSetState,
+  ProtocolId,
+  ProtocolTrack,
   SplitVariant,
   WeeklyProgressionResult,
   WorkoutStoreState,
@@ -91,6 +93,8 @@ function createDefaultState(): WorkoutStoreState {
   );
   return {
     protocolVersion: PROTOCOL_VERSION,
+    protocolId: 'bench_275',
+    protocolTrack: 'strength',
     splitVariant: 'PPL_UL_5DAY',
     selectedWeek: ctx.activeWeek,
     selectedDay: ctx.scheduledDayNumber,
@@ -151,6 +155,8 @@ function loadInitialState(): WorkoutStoreState {
       ...defaults,
       ...parsed,
       protocolVersion: PROTOCOL_VERSION,
+      protocolId: parsed.protocolId ?? defaults.protocolId,
+      protocolTrack: parsed.protocolTrack ?? defaults.protocolTrack,
       splitVariant: split,
       programStartDate: todayCtx.programStartMondayIso,
       selectedWeek: shouldAutoSyncToToday
@@ -210,6 +216,32 @@ export function useWorkoutStore() {
     state.splitVariant,
     nowDate
   );
+
+  const setProtocolId = useCallback((protocolId: ProtocolId) => {
+    setState((prev) => {
+      const effectiveSplit =
+        protocolId === 'bench_275' ? prev.splitVariant : 'PPL_UL_5DAY';
+      const ctx = getTodayProgramContext(
+        prev.programStartDate,
+        effectiveSplit,
+        new Date()
+      );
+      return {
+        ...prev,
+        protocolId,
+        selectedWeek: protocolId === 'bench_275' ? ctx.activeWeek : 1,
+        selectedDay: ctx.scheduledDayNumber,
+        lastAutoSyncedDate: ctx.todayIso,
+      };
+    });
+  }, []);
+
+  const setProtocolTrack = useCallback((protocolTrack: ProtocolTrack) => {
+    setState((prev) => ({
+      ...prev,
+      protocolTrack,
+    }));
+  }, []);
 
   const setSplitVariant = useCallback((splitVariant: SplitVariant) => {
     setState((prev) => {
@@ -893,6 +925,8 @@ export function useWorkoutStore() {
   return {
     state,
     todayContext,
+    setProtocolId,
+    setProtocolTrack,
     setSplitVariant,
     setSelectedWeek,
     setSelectedDay,
