@@ -6,6 +6,7 @@ import {
   ChevronRight,
   HeartPulse,
   RotateCcw,
+  SkipForward,
   Timer,
   X,
 } from 'lucide-react';
@@ -40,6 +41,8 @@ interface SingleWorkoutPlayerProps {
     sub: ExerciseSubstitution | null
   ) => void;
   onCompleteExercise: (exercise: ExercisePrescription) => void;
+  onSkipExercise: (exercise: ExercisePrescription) => void;
+  onSkipCardio: (cardio: CardioPrescription) => void;
   onUpdateSetField: (
     exercise: ExercisePrescription,
     setIndex: number,
@@ -98,6 +101,8 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   getDefaultSetState,
   onSetSubstitution,
   onCompleteExercise,
+  onSkipExercise,
+  onSkipCardio,
   onUpdateSetField,
   onCompleteCardio,
   onUpdateCardioField,
@@ -108,10 +113,11 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const totalSteps = day.exercises.length + (hasCardio ? 1 : 0);
 
   const findInitialStep = () => {
-    const firstUnverified = day.exercises.findIndex(
-      (ex) => !exercisesState[ex.id]?.verified
+    const firstPending = day.exercises.findIndex(
+      (ex) =>
+        !exercisesState[ex.id]?.verified && !exercisesState[ex.id]?.skipped
     );
-    return firstUnverified >= 0 ? firstUnverified : 0;
+    return firstPending >= 0 ? firstPending : 0;
   };
 
   const [stepIndex, setStepIndex] = useState<number>(findInitialStep);
@@ -165,12 +171,24 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
     }, 280);
   };
 
-  const handleSkipOptional = () => {
+  const advanceOrFinish = () => {
     if (isLast) {
-      onBackToDashboard();
+      window.setTimeout(() => {
+        onBackToDashboard();
+      }, 200);
     } else {
       setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
     }
+  };
+
+  const handleSkipExercise = (exercise: ExercisePrescription) => {
+    onSkipExercise(exercise);
+    advanceOrFinish();
+  };
+
+  const handleSkipCardio = (cardio: CardioPrescription) => {
+    onSkipCardio(cardio);
+    advanceOrFinish();
   };
 
   const handleApplyCustomSub = (e: React.FormEvent) => {
@@ -201,6 +219,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
         <div className="stepper-pills-bar">
           {day.exercises.map((ex, idx) => {
             const done = exercisesState[ex.id]?.verified ?? false;
+            const skipped = !done && (exercisesState[ex.id]?.skipped ?? false);
             const active = idx === safeIndex;
             return (
               <button
@@ -208,10 +227,16 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                 type="button"
                 className={`step-dot-pill ${active ? 'active' : ''} ${
                   done ? 'done' : ''
-                }`}
+                } ${skipped ? 'skipped' : ''}`}
                 onClick={() => setStepIndex(idx)}
               >
-                {done ? <Check size={12} /> : idx + 1}
+                {done ? (
+                  <Check size={12} />
+                ) : skipped ? (
+                  <SkipForward size={11} />
+                ) : (
+                  idx + 1
+                )}
               </button>
             );
           })}
@@ -220,11 +245,21 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               type="button"
               className={`step-dot-pill ${isCardioStep ? 'active' : ''} ${
                 cardioState[day.cardio.id]?.verified ? 'done' : ''
+              } ${
+                !cardioState[day.cardio.id]?.verified &&
+                cardioState[day.cardio.id]?.skipped
+                  ? 'skipped'
+                  : ''
               }`}
               onClick={() => setStepIndex(day.exercises.length)}
               title="Cardio"
             >
-              <HeartPulse size={12} />
+              {!cardioState[day.cardio.id]?.verified &&
+              cardioState[day.cardio.id]?.skipped ? (
+                <SkipForward size={11} />
+              ) : (
+                <HeartPulse size={12} />
+              )}
             </button>
           )}
         </div>
@@ -358,6 +393,10 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                   {activeExercise.is_optional && (
                     <span className="tag-outline">OPT</span>
                   )}
+                  {!exercisesState[activeExercise.id]?.verified &&
+                    exercisesState[activeExercise.id]?.skipped && (
+                      <span className="tag-skipped">SKIPPED</span>
+                    )}
                 </div>
 
                 {activeExercise.category !== 'recovery' && (
@@ -522,7 +561,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             </div>
           )}
 
-          {/* SIMPLE BOTTOM ACTION ROW: Prev | (Skip if Optional) | NEXT → (Auto-Verifies!) */}
+          {/* SIMPLE BOTTOM ACTION ROW: Prev | Skip | NEXT → (Auto-Verifies!) */}
           <div className="player-bottom-auto">
             <button
               type="button"
@@ -534,15 +573,15 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               <span>Prev</span>
             </button>
 
-            {activeExercise.is_optional && (
-              <button
-                type="button"
-                className="nav-step-btn skip-opt-btn"
-                onClick={handleSkipOptional}
-              >
-                <span>Skip</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className="nav-step-btn skip-opt-btn"
+              onClick={() => handleSkipExercise(activeExercise)}
+              title="Skip this exercise and move to the next"
+            >
+              <SkipForward size={15} />
+              <span>Skip</span>
+            </button>
 
             <button
               type="button"
@@ -674,15 +713,15 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               <span>Prev</span>
             </button>
 
-            {activeCardio.is_optional && (
-              <button
-                type="button"
-                className="nav-step-btn skip-opt-btn"
-                onClick={handleSkipOptional}
-              >
-                <span>Skip</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className="nav-step-btn skip-opt-btn"
+              onClick={() => handleSkipCardio(activeCardio)}
+              title="Skip cardio and finish workout"
+            >
+              <SkipForward size={15} />
+              <span>Skip</span>
+            </button>
 
             <button
               type="button"

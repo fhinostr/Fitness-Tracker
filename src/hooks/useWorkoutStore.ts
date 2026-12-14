@@ -336,7 +336,38 @@ export function useWorkoutStore() {
           [exercise.id]: {
             ...existing,
             verified: true,
+            skipped: false,
             verified_at: existing?.verified_at ?? now,
+            sets: updatedSets,
+          },
+        },
+      };
+    });
+  }, []);
+
+  const skipExercise = useCallback((exercise: ExercisePrescription) => {
+    setState((prev) => {
+      const existing = prev.exercises[exercise.id];
+      const updatedSets: Record<number, LoggedSetState> = {
+        ...(existing?.sets ?? {}),
+      };
+      for (const key of Object.keys(updatedSets)) {
+        const idx = Number(key);
+        updatedSets[idx] = {
+          ...updatedSets[idx],
+          completed: false,
+          completed_at: undefined,
+        };
+      }
+      return {
+        ...prev,
+        exercises: {
+          ...prev.exercises,
+          [exercise.id]: {
+            ...existing,
+            verified: false,
+            skipped: true,
+            verified_at: undefined,
             sets: updatedSets,
           },
         },
@@ -353,7 +384,34 @@ export function useWorkoutStore() {
           ...prev.cardio,
           [cardio.id]: {
             verified: true,
+            skipped: false,
             verified_at: existing?.verified_at ?? new Date().toISOString(),
+            modality:
+              existing?.modality ??
+              (cardio.zone === 'Zone2' ? 'Step Climber' : 'HIIT Intervals'),
+            duration_minutes:
+              existing?.duration_minutes ?? String(cardio.duration_minutes),
+            avg_hr_bpm:
+              existing?.avg_hr_bpm ??
+              (cardio.hr_target_bpm
+                ? String(cardio.hr_target_bpm[0] + 7)
+                : '134'),
+          },
+        },
+      };
+    });
+  }, []);
+
+  const skipCardio = useCallback((cardio: CardioPrescription) => {
+    setState((prev) => {
+      const existing = prev.cardio[cardio.id];
+      return {
+        ...prev,
+        cardio: {
+          ...prev.cardio,
+          [cardio.id]: {
+            verified: false,
+            skipped: true,
             modality:
               existing?.modality ??
               (cardio.zone === 'Zone2' ? 'Step Climber' : 'HIIT Intervals'),
@@ -666,6 +724,9 @@ export function useWorkoutStore() {
       const verifiedRequired = required.filter(
         (e) => state.exercises[e.id]?.verified
       ).length;
+      const skippedRequired = required.filter(
+        (e) => !state.exercises[e.id]?.verified && state.exercises[e.id]?.skipped
+      ).length;
       const totalAll = day.exercises.length;
       const verifiedAll = day.exercises.filter(
         (e) => state.exercises[e.id]?.verified
@@ -684,7 +745,8 @@ export function useWorkoutStore() {
 
       const isDayComplete =
         totalRequired > 0
-          ? verifiedRequired === totalRequired
+          ? verifiedRequired + skippedRequired === totalRequired &&
+            verifiedAll > 0
           : verifiedAll === totalAll && totalAll > 0;
 
       const percent =
@@ -773,7 +835,9 @@ export function useWorkoutStore() {
     getDefaultSetState,
     setExerciseSubstitution,
     completeExercise,
+    skipExercise,
     completeCardio,
+    skipCardio,
     toggleVerifyExercise,
     toggleSetCompleted,
     updateSetField,

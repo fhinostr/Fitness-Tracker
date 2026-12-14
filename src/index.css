@@ -2593,3 +2593,32 @@ textarea {
   border-radius: var(--radius-xl);
   padding: 20px;
 }
+
+/* Skipped Exercise Pill & Badge States */
+.step-dot-pill.skipped {
+  background: rgba(255, 255, 255, 0.05);
+  border-style: dashed;
+  border-color: var(--text-muted);
+  color: var(--text-muted);
+}
+
+.tag-skipped {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px dashed var(--text-muted);
+  color: var(--text-secondary);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.skip-opt-btn {
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.skip-opt-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--white);
+}

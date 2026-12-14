@@ -107,6 +107,7 @@ export interface LoggedSetState {
 
 export interface ExerciseVerification {
   verified: boolean;
+  skipped?: boolean;
   verified_at?: string;
   sets: Record<number, LoggedSetState>;
   notes?: string;
@@ -114,6 +115,7 @@ export interface ExerciseVerification {
 
 export interface CardioVerification {
   verified: boolean;
+  skipped?: boolean;
   verified_at?: string;
   modality: string;
   duration_minutes: string;

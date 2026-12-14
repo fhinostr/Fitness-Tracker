@@ -35,7 +35,9 @@ export const App: React.FC = () => {
     getDefaultSetState,
     setExerciseSubstitution,
     completeExercise,
+    skipExercise,
     completeCardio,
+    skipCardio,
     updateSetField,
     updateCardioField,
     resetAllProgress,
@@ -237,8 +239,10 @@ export const App: React.FC = () => {
             getDefaultSetState={getDefaultSetState}
             onSetSubstitution={setExerciseSubstitution}
             onCompleteExercise={completeExercise}
+            onSkipExercise={skipExercise}
             onUpdateSetField={updateSetField}
             onCompleteCardio={completeCardio}
+            onSkipCardio={skipCardio}
             onUpdateCardioField={updateCardioField}
             onStartRestTimer={handleStartTimer}
             onBackToDashboard={() => setActiveTab('dashboard')}
