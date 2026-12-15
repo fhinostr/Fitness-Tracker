@@ -288,6 +288,7 @@ export const App: React.FC = () => {
             weekDays={weekDays}
             currentDay={currentDay}
             exercisesState={state.exercises}
+            nutritionState={nutritionStore.state}
             currentDayProgress={currentDayProgress}
             todayContext={todayContext}
             gamification={gamification}

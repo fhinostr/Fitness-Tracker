@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getPhaseForWeek } from '../data/programData';
 import { PROTOCOL_OPTIONS } from '../data/protocolsLibrary';
+import { NutritionStoreState } from '../types/nutrition';
 import {
   DayWorkout,
   ExerciseVerification,
@@ -37,6 +38,7 @@ interface DashboardHomeProps {
   weekDays: DayWorkout[];
   currentDay: DayWorkout;
   exercisesState: Record<string, ExerciseVerification>;
+  nutritionState: NutritionStoreState;
   currentDayProgress: {
     totalRequired: number;
     verifiedRequired: number;
@@ -101,6 +103,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   weekDays,
   currentDay,
   exercisesState,
+  nutritionState,
   currentDayProgress,
   todayContext,
   gamification,
@@ -150,6 +153,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         protocolTrack={protocolTrack}
         splitVariant={splitVariant}
         exercisesState={exercisesState}
+        nutritionState={nutritionState}
         todayContext={todayContext}
         selectedWeek={selectedWeek}
         gamification={gamification}
