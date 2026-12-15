@@ -4048,3 +4048,121 @@ textarea {
     font-size: 0.76rem;
   }
 }
+
+/* =========================================================================
+   OBJECTIVE PROGRESS METRICS & 14-DAY CALORIE ADHERENCE STRIP
+   ========================================================================= */
+.obj-today-cal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.obj-today-cal-row:hover {
+  border-color: var(--red-primary);
+}
+
+.obj-cal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.obj-cal-head strong {
+  font-family: var(--font-mono);
+  color: var(--white);
+}
+
+.clean-xp-fill.over {
+  background: #ff4d6d;
+}
+
+.obj-cal-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.obj-cal-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.obj-cal-badge.pass {
+  background: rgba(74, 222, 128, 0.16);
+  color: #4ade80;
+}
+
+.obj-cal-badge.over {
+  background: rgba(239, 35, 60, 0.2);
+  color: #ff8c9a;
+}
+
+.obj-cal-badge.neutral {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+.cal-14day-strip {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.cal-14day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+}
+
+.cal-14day-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.cal-14day-cell.within .cal-14day-dot {
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+}
+
+.cal-14day-cell.over .cal-14day-dot {
+  background: var(--red-primary);
+}
+
+.cal-14day-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+  .cal-14day-strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}

@@ -22,9 +22,11 @@ import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
 import { getWeekWorkouts } from './data/programData';
 import { getLibraryProtocolWeek } from './data/protocolsLibrary';
 import { useAuthStore } from './hooks/useAuthStore';
+import { useNutritionStore } from './hooks/useNutritionStore';
 import { useWorkoutStore } from './hooks/useWorkoutStore';
 import { getDayCalendarLabel } from './utils/calendar';
 import { computeGamificationSummary } from './utils/gamification';
+import { computeNutritionAdherence } from './utils/nutritionMetrics';
 
 type ActiveTab = 'dashboard' | 'workout' | 'calories';
 
@@ -129,6 +131,12 @@ export const App: React.FC = () => {
   const syncedWorkoutSummary = `${currentDayProgress.completedSets} sets${
     isCardioDoneToday ? ' + cardio' : ''
   } (${currentDay.title})`;
+
+  const nutritionStore = useNutritionStore(activeAccount);
+  const nutritionAdherence = computeNutritionAdherence(
+    nutritionStore.state,
+    syncedWorkoutCaloriesToday
+  );
 
   const handleStartTimer = (exerciseName: string, durationSeconds: number) => {
     setActiveTimer({
@@ -282,6 +290,7 @@ export const App: React.FC = () => {
             currentDayProgress={currentDayProgress}
             todayContext={todayContext}
             gamification={gamification}
+            nutritionAdherence={nutritionAdherence}
             progressionAudit={progressionAudit}
             getDayProgress={getDayProgress}
             onSelectProtocol={setProtocolId}
@@ -291,6 +300,7 @@ export const App: React.FC = () => {
             onSelectDay={setSelectedDay}
             onJumpToToday={jumpToToday}
             onStartWorkout={() => setActiveTab('workout')}
+            onOpenCalories={() => setActiveTab('calories')}
           />
         ) : activeTab === 'workout' ? (
           <SingleWorkoutPlayer
@@ -313,7 +323,7 @@ export const App: React.FC = () => {
           />
         ) : (
           <CaloriesTab
-            activeAccount={activeAccount}
+            nutritionStore={nutritionStore}
             syncedWorkoutCaloriesToday={syncedWorkoutCaloriesToday}
             syncedWorkoutSummary={syncedWorkoutSummary}
           />
@@ -322,6 +332,7 @@ export const App: React.FC = () => {
 
       <ReinforcerOverlay
         gamification={gamification}
+        nutritionAdherence={nutritionAdherence}
         soundEnabled={soundFxEnabled}
       />
 

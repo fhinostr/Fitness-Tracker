@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Award, Flame, Sparkles, Trophy, Zap } from 'lucide-react';
+import { Award, CheckCircle2, Flame, Trophy, Zap } from 'lucide-react';
 import { GamificationSummary } from '../utils/gamification';
+import { NutritionAdherenceSummary } from '../utils/nutritionMetrics';
 import {
   playExerciseVerifiedChord,
   playLevelUpFanfare,
@@ -9,7 +10,7 @@ import {
 
 export interface RewardToast {
   id: number;
-  xpGain: number;
+  badgeText: string;
   headline: string;
   subline?: string;
   tier: 'set' | 'exercise' | 'epic';
@@ -17,6 +18,7 @@ export interface RewardToast {
 
 interface ReinforcerOverlayProps {
   gamification: GamificationSummary;
+  nutritionAdherence: NutritionAdherenceSummary;
   soundEnabled: boolean;
 }
 
@@ -30,16 +32,18 @@ const CONFETTI_COLORS = [
 
 export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
   gamification,
+  nutritionAdherence,
   soundEnabled,
 }) => {
   const initializedRef = useRef(false);
   const prevRef = useRef({
-    xp: gamification.totalXp,
-    level: gamification.currentRank.level,
-    rankTitle: gamification.currentRank.title,
+    sets: gamification.verifiedSetsCount,
     exercises: gamification.verifiedExercisesCount,
     days: gamification.completedDaysCount,
-    badges: gamification.unlockedAchievementsCount,
+    tonnage: gamification.totalTonnageLbs,
+    logStreak: nutritionAdherence.loggingStreakDays,
+    calGoalStreak: nutritionAdherence.calorieGoalStreakDays,
+    foodCals: nutritionAdherence.today.foodCalories,
     unlockedIds: new Set(
       gamification.achievements.filter((a) => a.unlocked).map((a) => a.id)
     ),
@@ -52,12 +56,13 @@ export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
     if (!initializedRef.current) {
       initializedRef.current = true;
       prevRef.current = {
-        xp: gamification.totalXp,
-        level: gamification.currentRank.level,
-        rankTitle: gamification.currentRank.title,
+        sets: gamification.verifiedSetsCount,
         exercises: gamification.verifiedExercisesCount,
         days: gamification.completedDaysCount,
-        badges: gamification.unlockedAchievementsCount,
+        tonnage: gamification.totalTonnageLbs,
+        logStreak: nutritionAdherence.loggingStreakDays,
+        calGoalStreak: nutritionAdherence.calorieGoalStreakDays,
+        foodCals: nutritionAdherence.today.foodCalories,
         unlockedIds: new Set(
           gamification.achievements.filter((a) => a.unlocked).map((a) => a.id)
         ),
@@ -66,74 +71,89 @@ export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
     }
 
     const prev = prevRef.current;
-    const xpGain = gamification.totalXp - prev.xp;
+    const setDelta = gamification.verifiedSetsCount - prev.sets;
+    const exerciseCompleted =
+      gamification.verifiedExercisesCount > prev.exercises;
+    const dayCompleted = gamification.completedDaysCount > prev.days;
+    const newlyUnlockedBadge = gamification.achievements.find(
+      (a) => a.unlocked && !prev.unlockedIds.has(a.id)
+    );
+    const foodLoggedJustNow =
+      nutritionAdherence.today.foodCalories > prev.foodCals;
+    const logStreakIncreased =
+      nutritionAdherence.loggingStreakDays > prev.logStreak;
 
-    if (xpGain > 0) {
-      const leveledUp = gamification.currentRank.level > prev.level;
-      const dayCompleted = gamification.completedDaysCount > prev.days;
-      const exerciseCompleted =
-        gamification.verifiedExercisesCount > prev.exercises;
-
-      // Find newly unlocked badge if any
-      const newlyUnlockedBadge = gamification.achievements.find(
-        (a) => a.unlocked && !prev.unlockedIds.has(a.id)
-      );
-
-      let headline = 'Set Verified!';
-      let subline: string | undefined = `${gamification.currentRank.title} · ${gamification.levelProgressPct}% to next rank`;
+    if (setDelta > 0 || exerciseCompleted || dayCompleted || newlyUnlockedBadge) {
+      let headline = 'Set Logged';
+      let subline: string | undefined = `${gamification.verifiedSetsCount} total sets · ${gamification.totalTonnageLbs.toLocaleString()} lbs`;
+      let badgeText = `+${Math.max(1, setDelta)} Set`;
       let tier: RewardToast['tier'] = 'set';
 
-      if (leveledUp) {
+      if (dayCompleted) {
         tier = 'epic';
-        headline = `RANK UP! Lv.${gamification.currentRank.level} ${gamification.currentRank.title}`;
-        subline = gamification.currentRank.perk;
-        playLevelUpFanfare(soundEnabled);
-        setConfettiBurstKey(Date.now());
-      } else if (dayCompleted) {
-        tier = 'epic';
-        headline = 'Daily Workout Quest Complete!';
-        subline =
-          gamification.currentStreakDays > 1
-            ? `${gamification.currentStreakDays}-Day Active Streak Ignited!`
-            : '100% of required exercises verified!';
+        headline = 'Workout Complete';
+        badgeText = `${gamification.currentStreakDays}d Streak`;
+        subline = `${gamification.completedDaysCount}/${gamification.totalProgramDays} program days completed`;
         playLevelUpFanfare(soundEnabled);
         setConfettiBurstKey(Date.now());
       } else if (newlyUnlockedBadge) {
         tier = 'epic';
-        headline = `Trophy Unlocked: ${newlyUnlockedBadge.title}`;
+        headline = `Milestone: ${newlyUnlockedBadge.title}`;
+        badgeText = 'Achieved ✓';
         subline = newlyUnlockedBadge.description;
         playLevelUpFanfare(soundEnabled);
         setConfettiBurstKey(Date.now());
       } else if (exerciseCompleted) {
         tier = 'exercise';
-        headline = 'Exercise Verified!';
+        headline = 'Exercise Complete';
+        badgeText = `${gamification.verifiedExercisesCount} Done`;
         playExerciseVerifiedChord(soundEnabled);
       } else {
         tier = 'set';
-        headline = 'Set Locked In!';
+        headline = 'Set Locked In';
         playSetReinforcerPing(soundEnabled);
       }
 
       const id = Date.now() + Math.random();
-      setToasts((cur) => [...cur.slice(-2), { id, xpGain, headline, subline, tier }]);
+      setToasts((cur) => [...cur.slice(-2), { id, badgeText, headline, subline, tier }]);
 
       window.setTimeout(() => {
         setToasts((cur) => cur.filter((t) => t.id !== id));
       }, tier === 'epic' ? 4300 : 2500);
+    } else if (foodLoggedJustNow || logStreakIncreased) {
+      const within = nutritionAdherence.today.withinGoal;
+      const headline = logStreakIncreased
+        ? `${nutritionAdherence.loggingStreakDays}-Day Logging Streak`
+        : 'Nutrition Logged';
+      const badgeText = within
+        ? `${nutritionAdherence.calorieGoalStreakDays}d Cal Goal`
+        : `${nutritionAdherence.today.foodCalories} kcal`;
+      const subline = `${nutritionAdherence.today.foodCalories.toLocaleString()} / ${nutritionAdherence.today.effectiveGoal.toLocaleString()} kcal · P ${nutritionAdherence.today.protein}g`;
+      playSetReinforcerPing(soundEnabled);
+
+      const id = Date.now() + Math.random();
+      setToasts((cur) => [
+        ...cur.slice(-2),
+        { id, badgeText, headline, subline, tier: logStreakIncreased ? 'exercise' : 'set' },
+      ]);
+      window.setTimeout(() => {
+        setToasts((cur) => cur.filter((t) => t.id !== id));
+      }, 2800);
     }
 
     prevRef.current = {
-      xp: gamification.totalXp,
-      level: gamification.currentRank.level,
-      rankTitle: gamification.currentRank.title,
+      sets: gamification.verifiedSetsCount,
       exercises: gamification.verifiedExercisesCount,
       days: gamification.completedDaysCount,
-      badges: gamification.unlockedAchievementsCount,
+      tonnage: gamification.totalTonnageLbs,
+      logStreak: nutritionAdherence.loggingStreakDays,
+      calGoalStreak: nutritionAdherence.calorieGoalStreakDays,
+      foodCals: nutritionAdherence.today.foodCalories,
       unlockedIds: new Set(
         gamification.achievements.filter((a) => a.unlocked).map((a) => a.id)
       ),
     };
-  }, [gamification, soundEnabled]);
+  }, [gamification, nutritionAdherence, soundEnabled]);
 
   useEffect(() => {
     if (!confettiBurstKey) return;
@@ -195,7 +215,7 @@ export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
                 )}
               </div>
               <div className="toast-xp-pill">
-                <Sparkles size={12} />+{toast.xpGain} XP
+                <CheckCircle2 size={12} /> {toast.badgeText}
               </div>
             </div>
           ))}

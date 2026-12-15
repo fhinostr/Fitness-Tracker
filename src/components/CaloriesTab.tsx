@@ -19,12 +19,11 @@ import {
   useNutritionStore,
 } from '../hooks/useNutritionStore';
 import { MealType } from '../types/nutrition';
-import { UserAccount } from '../types/workout';
 import { FoodSearchModal } from './FoodSearchModal';
 import { NutritionGoalsModal } from './NutritionGoalsModal';
 
 interface CaloriesTabProps {
-  activeAccount: UserAccount | null;
+  nutritionStore: ReturnType<typeof useNutritionStore>;
   syncedWorkoutCaloriesToday: number;
   syncedWorkoutSummary: string;
 }
@@ -39,7 +38,7 @@ const MEAL_SECTIONS: Array<{ key: MealType; label: string; emoji: string }> = [
 ];
 
 export const CaloriesTab: React.FC<CaloriesTabProps> = ({
-  activeAccount,
+  nutritionStore,
   syncedWorkoutCaloriesToday,
   syncedWorkoutSummary,
 }) => {
@@ -61,7 +60,7 @@ export const CaloriesTab: React.FC<CaloriesTabProps> = ({
     deleteSavedMeal,
     updateGoals,
     logWeight,
-  } = useNutritionStore(activeAccount);
+  } = nutritionStore;
 
   const todayIso = getTodayIso();
   const [selectedDateIso, setSelectedDateIso] = useState<string>(todayIso);

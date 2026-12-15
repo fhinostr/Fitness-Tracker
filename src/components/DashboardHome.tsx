@@ -26,6 +26,7 @@ import {
 } from '../types/workout';
 import { getDayCalendarLabel, TodayProgramContext } from '../utils/calendar';
 import { AchievementBadge, GamificationSummary } from '../utils/gamification';
+import { NutritionAdherenceSummary } from '../utils/nutritionMetrics';
 
 interface DashboardHomeProps {
   protocolId: ProtocolId;
@@ -44,6 +45,7 @@ interface DashboardHomeProps {
   };
   todayContext: TodayProgramContext;
   gamification: GamificationSummary;
+  nutritionAdherence: NutritionAdherenceSummary;
   progressionAudit: WeeklyProgressionResult[];
   getDayProgress: (day: DayWorkout) => {
     totalRequired: number;
@@ -57,6 +59,7 @@ interface DashboardHomeProps {
   onSelectDay: (dayNumber: number) => void;
   onJumpToToday: () => void;
   onStartWorkout: () => void;
+  onOpenCalories: () => void;
 }
 
 function renderSmallBadgeIcon(key: AchievementBadge['iconKey']) {
@@ -98,6 +101,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   currentDayProgress,
   todayContext,
   gamification,
+  nutritionAdherence,
   progressionAudit,
   getDayProgress,
   onSelectProtocol,
@@ -107,6 +111,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onSelectDay,
   onJumpToToday,
   onStartWorkout,
+  onOpenCalories,
 }) => {
   const isBenchProtocol = protocolId === 'bench_275';
   const activeProtocolMeta =
@@ -127,11 +132,15 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   );
   const isTodaySelected = currentCal.isoDate === todayContext.todayIso;
 
-  // XP Ring SVG
+  const programCompletionPct = Math.round(
+    (gamification.completedDaysCount / Math.max(1, gamification.totalProgramDays)) * 100
+  );
+
+  // Progress Ring SVG (Objective Program Adherence)
   const radius = 48;
   const circumference = 2 * Math.PI * radius;
   const dashOffset =
-    circumference - (gamification.levelProgressPct / 100) * circumference;
+    circumference - (programCompletionPct / 100) * circumference;
 
   // Group heatmap cells into 8 rows
   const weeksHeatmap: Record<number, typeof gamification.heatmapCells> = {};
@@ -140,9 +149,18 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     weeksHeatmap[cell.week].push(cell);
   }
 
+  const calPctToday = Math.min(
+    100,
+    Math.round(
+      (nutritionAdherence.today.foodCalories /
+        Math.max(1, nutritionAdherence.today.effectiveGoal)) *
+        100
+    )
+  );
+
   return (
     <div className="dashboard-clean">
-      {/* 1. GAMIFIED PROGRESS CARD (Clean, Punchy, Zero Clutter) */}
+      {/* 1. OBJECTIVE CONSISTENCY & STREAK DASHBOARD */}
       <section className="dash-card hero-progress-card">
         <div className="hero-progress-top">
           <div className="xp-ring-box">
@@ -169,60 +187,97 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               />
             </svg>
             <div className="ring-inner-text">
-              <span className="ring-lv">LV.{gamification.currentRank.level}</span>
-              <span className="ring-pct">{gamification.levelProgressPct}%</span>
+              <span className="ring-lv">{programCompletionPct}%</span>
+              <span className="ring-pct">
+                {gamification.completedDaysCount}/{gamification.totalProgramDays}d
+              </span>
             </div>
           </div>
 
           <div className="hero-progress-meta">
-            <span className="eyebrow-red">ATHLETE RANK</span>
-            <h2 className="rank-headline">{gamification.currentRank.title}</h2>
+            <span className="eyebrow-red">CONSISTENCY &amp; STREAKS</span>
+            <h2 className="rank-headline">
+              {gamification.verifiedSetsCount.toLocaleString()} Sets ·{' '}
+              {gamification.totalTonnageLbs.toLocaleString()} lbs
+            </h2>
 
-            <div className="xp-inline-row">
-              <span className="xp-now">
-                {gamification.totalXp.toLocaleString()} XP
-              </span>
-              {gamification.nextRank && (
-                <span className="xp-next">
-                  / {gamification.nextRank.minXp.toLocaleString()} XP
+            <div className="obj-today-cal-row" onClick={onOpenCalories} role="button" tabIndex={0}>
+              <div className="obj-cal-head">
+                <span>Today&apos;s Calories</span>
+                <strong>
+                  {nutritionAdherence.today.foodCalories.toLocaleString()} /{' '}
+                  {nutritionAdherence.today.effectiveGoal.toLocaleString()} kcal
+                </strong>
+              </div>
+              <div className="clean-xp-bar">
+                <div
+                  className={`clean-xp-fill ${
+                    nutritionAdherence.today.logged &&
+                    !nutritionAdherence.today.withinGoal
+                      ? 'over'
+                      : ''
+                  }`}
+                  style={{ width: `${calPctToday}%` }}
+                />
+              </div>
+              <div className="obj-cal-sub">
+                <span>
+                  P {nutritionAdherence.today.protein}/
+                  {nutritionAdherence.today.targetProteinG}g · C{' '}
+                  {nutritionAdherence.today.carbs}/
+                  {nutritionAdherence.today.targetCarbsG}g · F{' '}
+                  {nutritionAdherence.today.fat}/
+                  {nutritionAdherence.today.targetFatG}g
                 </span>
-              )}
-            </div>
-
-            <div className="clean-xp-bar">
-              <div
-                className="clean-xp-fill"
-                style={{ width: `${gamification.levelProgressPct}%` }}
-              />
+                <span
+                  className={`obj-cal-badge ${
+                    !nutritionAdherence.today.logged
+                      ? 'neutral'
+                      : nutritionAdherence.today.withinGoal
+                      ? 'pass'
+                      : 'over'
+                  }`}
+                >
+                  {!nutritionAdherence.today.logged
+                    ? 'Not Logged'
+                    : nutritionAdherence.today.withinGoal
+                    ? 'Within Goal'
+                    : `Over ${Math.abs(nutritionAdherence.today.remainingCalories)}`}
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
         <div className="hero-stat-strip">
           <div className="hero-stat-box">
-            <Flame size={16} className="text-red" />
+            <Dumbbell size={16} className="text-red" />
             <div>
               <div className="stat-num">{gamification.currentStreakDays}d</div>
-              <div className="stat-lbl">Streak</div>
+              <div className="stat-lbl">
+                Workout Streak (Best {gamification.bestStreakDays}d)
+              </div>
             </div>
           </div>
           <div className="hero-stat-box">
             <CheckCircle2 size={16} className="text-white" />
             <div>
-              <div className="stat-num">
-                {gamification.completedDaysCount}/{gamification.totalProgramDays}
+              <div className="stat-num">{nutritionAdherence.loggingStreakDays}d</div>
+              <div className="stat-lbl">
+                Logging Streak (Best {nutritionAdherence.bestLoggingStreakDays}d)
               </div>
-              <div className="stat-lbl">Days</div>
             </div>
           </div>
-          <div className="hero-stat-box">
-            <Trophy size={16} className="text-red" />
+          <div className="hero-stat-box" onClick={onOpenCalories} style={{ cursor: 'pointer' }}>
+            <Flame size={16} className="text-red" />
             <div>
               <div className="stat-num">
-                {gamification.unlockedAchievementsCount}/
-                {gamification.achievements.length}
+                {nutritionAdherence.calorieGoalStreakDays}d
               </div>
-              <div className="stat-lbl">Trophies</div>
+              <div className="stat-lbl">
+                Calorie Goal Streak (Best{' '}
+                {nutritionAdherence.bestCalorieGoalStreakDays}d)
+              </div>
             </div>
           </div>
         </div>
@@ -510,13 +565,49 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </section>
       </div>
 
-      {/* 4. COMPACT TROPHY STRIP */}
+      {/* 4. 14-DAY CALORIE & LOGGING ADHERENCE */}
       <section className="dash-card">
         <div className="plan-row-between">
-          <span className="section-micro-label">TROPHIES</span>
+          <span className="section-micro-label">14-DAY CALORIE &amp; LOGGING ADHERENCE</span>
+          <span className="section-micro-value">
+            {nutritionAdherence.totalDaysWithinGoal} WITHIN GOAL ·{' '}
+            {nutritionAdherence.totalDaysLogged} LOGGED
+          </span>
+        </div>
+        <div className="cal-14day-strip">
+          {nutritionAdherence.last14Days.map((d) => {
+            const statusCls = !d.logged
+              ? 'unlogged'
+              : d.withinGoal
+              ? 'within'
+              : 'over';
+            return (
+              <button
+                key={d.dateIso}
+                type="button"
+                className={`cal-14day-cell ${statusCls}`}
+                onClick={onOpenCalories}
+                title={`${d.label}: ${
+                  d.logged
+                    ? `${d.foodCalories} / ${d.effectiveGoal} kcal`
+                    : 'Not logged'
+                }`}
+              >
+                <span className="cal-14day-dot" />
+                <span className="cal-14day-lbl">{d.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 5. OBJECTIVE MILESTONES */}
+      <section className="dash-card">
+        <div className="plan-row-between">
+          <span className="section-micro-label">OBJECTIVE MILESTONES</span>
           <span className="section-micro-value">
             {gamification.unlockedAchievementsCount}/
-            {gamification.achievements.length} UNLOCKED
+            {gamification.achievements.length} HIT
           </span>
         </div>
         <div className="compact-trophies-grid">
@@ -530,7 +621,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               <div className="ct-meta">
                 <div className="ct-title">{b.title}</div>
                 <div className="ct-sub">
-                  {b.unlocked ? `+${b.xpBonus} XP ✓` : b.progressLabel}
+                  {b.unlocked ? 'Achieved ✓' : b.progressLabel}
                 </div>
               </div>
             </div>
