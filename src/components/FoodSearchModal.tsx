@@ -12,10 +12,21 @@ import {
 } from 'lucide-react';
 import { FoodItem, MealType, SavedMeal } from '../types/nutrition';
 import { searchGlobalFoodDatabases } from '../utils/globalFoodSearch';
+import {
+  analyzeMealPhotoWithGemini,
+  compressImageToBase64,
+  DetectedIngredient,
+  estimateMealFromDescription,
+  getSavedGeminiApiKey,
+  saveGeminiApiKey,
+} from '../utils/mealPhotoAnalyzer';
+
+export type FoodModalTab = 'search' | 'photo' | 'quick' | 'barcode' | 'meals' | 'create';
 
 interface FoodSearchModalProps {
   open: boolean;
   meal: MealType;
+  initialTab?: FoodModalTab;
   allFoods: FoodItem[];
   recentFoodIds: string[];
   savedMeals: SavedMeal[];
@@ -32,8 +43,6 @@ interface FoodSearchModalProps {
   onLogSavedMeal: (savedMealId: string) => void;
   onDeleteSavedMeal: (savedMealId: string) => void;
 }
-
-type ModalTab = 'search' | 'quick' | 'barcode' | 'meals' | 'create';
 
 const MEAL_LABELS: Record<MealType, string> = {
   breakfast: 'Breakfast',
@@ -56,6 +65,7 @@ const CATEGORIES = [
 export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   open,
   meal,
+  initialTab = 'search',
   allFoods,
   recentFoodIds,
   savedMeals,
@@ -66,13 +76,23 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   onLogSavedMeal,
   onDeleteSavedMeal,
 }) => {
-  const [tab, setTab] = useState<ModalTab>('search');
+  const [tab, setTab] = useState<FoodModalTab>(initialTab);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [servings, setServings] = useState<string>('1');
   const [globalResults, setGlobalResults] = useState<FoodItem[]>([]);
   const [globalLoading, setGlobalLoading] = useState(false);
+
+  // Photo Meal Estimator state
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoBase64, setPhotoBase64] = useState<{ base64: string; mimeType: string } | null>(null);
+  const [photoNote, setPhotoNote] = useState('');
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [detectedIngredients, setDetectedIngredients] = useState<DetectedIngredient[]>([]);
+  const [geminiKey, setGeminiKey] = useState<string>(() => getSavedGeminiApiKey());
+  const [showKeyInput, setShowKeyInput] = useState<boolean>(false);
 
   // Quick Add state
   const [qaName, setQaName] = useState('');
@@ -110,12 +130,15 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   };
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      setTab(initialTab);
+    } else {
       stopCamera();
       setSelectedFood(null);
       setUpcStatus(null);
+      setPhotoError(null);
     }
-  }, [open]);
+  }, [open, initialTab]);
 
   useEffect(() => {
     return () => stopCamera();
@@ -318,6 +341,16 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
           </button>
           <button
             type="button"
+            className={`food-tab-btn ${tab === 'photo' ? 'active' : ''}`}
+            onClick={() => {
+              stopCamera();
+              setTab('photo');
+            }}
+          >
+            <Camera size={14} /> Photo
+          </button>
+          <button
+            type="button"
             className={`food-tab-btn ${tab === 'quick' ? 'active' : ''}`}
             onClick={() => {
               stopCamera();
@@ -354,6 +387,302 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
             <Plus size={14} /> My Food
           </button>
         </div>
+
+        {tab === 'photo' && (
+          <div className="photo-meal-pane">
+            <label className="photo-capture-box">
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setPhotoError(null);
+                  try {
+                    const compressed = await compressImageToBase64(file);
+                    setPhotoPreview(compressed.previewUrl);
+                    setPhotoBase64({
+                      base64: compressed.base64,
+                      mimeType: compressed.mimeType,
+                    });
+                    if (geminiKey.trim()) {
+                      setPhotoLoading(true);
+                      try {
+                        const items = await analyzeMealPhotoWithGemini(
+                          compressed.base64,
+                          compressed.mimeType,
+                          geminiKey
+                        );
+                        setDetectedIngredients(items);
+                      } catch (err) {
+                        setPhotoError(
+                          err instanceof Error
+                            ? err.message
+                            : 'Could not analyze photo.'
+                        );
+                      } finally {
+                        setPhotoLoading(false);
+                      }
+                    }
+                  } catch {
+                    setPhotoError('Could not load selected image.');
+                  }
+                }}
+              />
+              {photoPreview ? (
+                <img
+                  src={photoPreview}
+                  alt="Meal preview"
+                  className="photo-meal-preview"
+                />
+              ) : (
+                <div className="photo-capture-placeholder">
+                  <Camera size={24} />
+                  <strong>Take Photo or Upload Meal</strong>
+                  <span>
+                    Estimates ingredients, portions, calories &amp; macros
+                  </span>
+                </div>
+              )}
+            </label>
+
+            {/* Optional Gemini AI Vision Key Bar */}
+            <div className="photo-ai-bar">
+              <button
+                type="button"
+                className="photo-key-toggle"
+                onClick={() => setShowKeyInput((v) => !v)}
+              >
+                <Sparkles size={13} />
+                <span>
+                  {geminiKey.trim()
+                    ? 'AI Photo Vision Active (Gemini) · Edit Key'
+                    : 'Enable AI Photo Vision (Free Gemini Key)'}
+                </span>
+              </button>
+
+              {showKeyInput && (
+                <div className="photo-key-form">
+                  <input
+                    type="password"
+                    placeholder="Paste Gemini API key (saved locally)"
+                    value={geminiKey}
+                    onChange={(e) => {
+                      setGeminiKey(e.target.value);
+                      saveGeminiApiKey(e.target.value);
+                    }}
+                  />
+                  {photoBase64 && geminiKey.trim() && (
+                    <button
+                      type="button"
+                      className="btn-primary-sm"
+                      disabled={photoLoading}
+                      onClick={async () => {
+                        setPhotoError(null);
+                        setPhotoLoading(true);
+                        try {
+                          const items = await analyzeMealPhotoWithGemini(
+                            photoBase64.base64,
+                            photoBase64.mimeType,
+                            geminiKey
+                          );
+                          setDetectedIngredients(items);
+                        } catch (err) {
+                          setPhotoError(
+                            err instanceof Error
+                              ? err.message
+                              : 'Could not analyze photo.'
+                          );
+                        } finally {
+                          setPhotoLoading(false);
+                        }
+                      }}
+                    >
+                      {photoLoading ? 'Scanning...' : 'Scan Photo'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Quick Ingredient Breakdown Fallback (works offline without API key) */}
+            <form
+              className="barcode-manual-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!photoNote.trim()) return;
+                const est = estimateMealFromDescription(photoNote);
+                if (est.length === 0) {
+                  setPhotoError(
+                    'No matching ingredients recognized. Try e.g. "chicken, rice, avocado" or enable AI Photo Vision.'
+                  );
+                } else {
+                  setPhotoError(null);
+                  setDetectedIngredients(est);
+                }
+              }}
+            >
+              <input
+                type="text"
+                placeholder="Or list items: e.g. chicken, white rice, avocado"
+                value={photoNote}
+                onChange={(e) => setPhotoNote(e.target.value)}
+              />
+              <button type="submit" className="btn-primary-sm">
+                Estimate
+              </button>
+            </form>
+
+            {photoLoading && (
+              <div className="photo-loading-pill">
+                Analyzing meal photo, estimating portions &amp; macros...
+              </div>
+            )}
+
+            {photoError && (
+              <div className="account-error-banner">{photoError}</div>
+            )}
+
+            {detectedIngredients.length > 0 && (
+              <div className="photo-detected-wrap">
+                <div className="photo-detected-list">
+                  {detectedIngredients.map((ing) => {
+                    const cal = Math.round(ing.calories * ing.multiplier);
+                    const pro =
+                      Math.round(ing.protein * ing.multiplier * 10) / 10;
+                    const carb =
+                      Math.round(ing.carbs * ing.multiplier * 10) / 10;
+                    const fat = Math.round(ing.fat * ing.multiplier * 10) / 10;
+                    return (
+                      <div key={ing.id} className="photo-ing-row">
+                        <div className="photo-ing-info">
+                          <strong>{ing.name}</strong>
+                          <span>
+                            {ing.portionLabel} · {cal} kcal · P {pro}g · C {carb}g ·
+                            F {fat}g
+                          </span>
+                        </div>
+                        <div className="photo-ing-controls">
+                          <input
+                            type="number"
+                            step="0.25"
+                            min="0.25"
+                            value={ing.multiplier}
+                            onChange={(e) => {
+                              const val = Math.max(
+                                0.25,
+                                Number(e.target.value) || 1
+                              );
+                              setDetectedIngredients((prev) =>
+                                prev.map((x) =>
+                                  x.id === ing.id ? { ...x, multiplier: val } : x
+                                )
+                              );
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="mfp-remove-btn"
+                            onClick={() =>
+                              setDetectedIngredients((prev) =>
+                                prev.filter((x) => x.id !== ing.id)
+                              )
+                            }
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {(() => {
+                  const totCal = Math.round(
+                    detectedIngredients.reduce(
+                      (s, i) => s + i.calories * i.multiplier,
+                      0
+                    )
+                  );
+                  const totPro =
+                    Math.round(
+                      detectedIngredients.reduce(
+                        (s, i) => s + i.protein * i.multiplier,
+                        0
+                      ) * 10
+                    ) / 10;
+                  const totCarb =
+                    Math.round(
+                      detectedIngredients.reduce(
+                        (s, i) => s + i.carbs * i.multiplier,
+                        0
+                      ) * 10
+                    ) / 10;
+                  const totFat =
+                    Math.round(
+                      detectedIngredients.reduce(
+                        (s, i) => s + i.fat * i.multiplier,
+                        0
+                      ) * 10
+                    ) / 10;
+                  return (
+                    <>
+                      <div className="food-macro-preview">
+                        <div className="macro-chip">
+                          <span>Calories</span>
+                          <strong>{totCal}</strong>
+                        </div>
+                        <div className="macro-chip pro">
+                          <span>Protein</span>
+                          <strong>{totPro}g</strong>
+                        </div>
+                        <div className="macro-chip carb">
+                          <span>Carbs</span>
+                          <strong>{totCarb}g</strong>
+                        </div>
+                        <div className="macro-chip fat">
+                          <span>Fat</span>
+                          <strong>{totFat}g</strong>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-primary-full"
+                        onClick={() => {
+                          detectedIngredients.forEach((ing) => {
+                            onAddFood(
+                              {
+                                id: ing.id,
+                                name: ing.name,
+                                brand: 'Photo Estimate',
+                                servingLabel: ing.portionLabel,
+                                calories: ing.calories,
+                                protein: ing.protein,
+                                carbs: ing.carbs,
+                                fat: ing.fat,
+                                category: 'Photo Scan',
+                              },
+                              ing.multiplier
+                            );
+                          });
+                          setDetectedIngredients([]);
+                          setPhotoPreview(null);
+                          setPhotoBase64(null);
+                          setPhotoNote('');
+                          onClose();
+                        }}
+                      >
+                        Log {detectedIngredients.length} Items ({totCal} kcal) to{' '}
+                        {MEAL_LABELS[meal]}
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+          </div>
+        )}
 
         {tab === 'search' && (
           <div className="food-search-pane">

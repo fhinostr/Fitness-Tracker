@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   BookmarkPlus,
   Calendar,
+  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -19,7 +20,7 @@ import {
   useNutritionStore,
 } from '../hooks/useNutritionStore';
 import { MealType } from '../types/nutrition';
-import { FoodSearchModal } from './FoodSearchModal';
+import { FoodModalTab, FoodSearchModal } from './FoodSearchModal';
 import { NutritionGoalsModal } from './NutritionGoalsModal';
 
 interface CaloriesTabProps {
@@ -67,6 +68,7 @@ export const CaloriesTab: React.FC<CaloriesTabProps> = ({
   const [subTab, setSubTab] = useState<NutritionSubTab>('diary');
 
   const [foodModalMeal, setFoodModalMeal] = useState<MealType | null>(null);
+  const [foodModalTab, setFoodModalTab] = useState<FoodModalTab>('search');
   const [goalsModalOpen, setGoalsModalOpen] = useState(false);
   const [showCompleteProjection, setShowCompleteProjection] = useState(false);
 
@@ -426,9 +428,22 @@ export const CaloriesTab: React.FC<CaloriesTabProps> = ({
                   <button
                     type="button"
                     className="mfp-add-food-btn"
-                    onClick={() => setFoodModalMeal(key)}
+                    onClick={() => {
+                      setFoodModalTab('search');
+                      setFoodModalMeal(key);
+                    }}
                   >
                     <Plus size={14} /> Add Food
+                  </button>
+                  <button
+                    type="button"
+                    className="mfp-secondary-btn"
+                    onClick={() => {
+                      setFoodModalTab('photo');
+                      setFoodModalMeal(key);
+                    }}
+                  >
+                    <Camera size={13} /> Photo
                   </button>
                   {entries.length > 0 ? (
                     <button
@@ -802,6 +817,7 @@ export const CaloriesTab: React.FC<CaloriesTabProps> = ({
         <FoodSearchModal
           open={Boolean(foodModalMeal)}
           meal={foodModalMeal}
+          initialTab={foodModalTab}
           allFoods={allFoods}
           recentFoodIds={state.recentFoodIds}
           savedMeals={state.savedMeals}
