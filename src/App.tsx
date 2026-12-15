@@ -19,7 +19,7 @@ import {
 import { ReinforcerOverlay } from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
-import { getWeekWorkouts } from './data/programData';
+import { getAllWeeksWorkouts, getWeekWorkouts } from './data/programData';
 import { getLibraryProtocolWeek } from './data/protocolsLibrary';
 import { useAuthStore } from './hooks/useAuthStore';
 import { useNutritionStore } from './hooks/useNutritionStore';
@@ -95,6 +95,10 @@ export const App: React.FC = () => {
     state.protocolId === 'bench_275'
       ? getWeekWorkouts(state.splitVariant, state.selectedWeek)
       : getLibraryProtocolWeek(state.protocolId, state.protocolTrack);
+  const allProgramDays =
+    state.protocolId === 'bench_275'
+      ? getAllWeeksWorkouts(state.splitVariant).flat()
+      : weekDays;
   const currentDay =
     weekDays.find((d) => d.day_number === state.selectedDay) ?? weekDays[0];
   const currentDayProgress = getDayProgress(currentDay);
@@ -179,7 +183,7 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab('dashboard')}
             >
               <LayoutGrid size={15} />
-              <span>Dashboard</span>
+              <span>Overview</span>
             </button>
             <button
               type="button"
@@ -307,6 +311,7 @@ export const App: React.FC = () => {
         ) : activeTab === 'workout' ? (
           <SingleWorkoutPlayer
             day={currentDay}
+            allDays={allProgramDays}
             weekdayLabel={currentDayCal.weekdayShort}
             exercisesState={state.exercises}
             substitutionsState={state.substitutions}

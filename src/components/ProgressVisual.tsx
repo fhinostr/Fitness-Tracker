@@ -254,7 +254,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
                   7d Avg: {activePoint.movingAvg7.toLocaleString()}
                 </span>
                 <span className="pv-goal-tag">
-                  {metric === 'calories' ? 'Calorie Goal' : '70th Pct Goal'}:{' '}
+                  {metric === 'calories' ? 'Calorie Goal' : 'Benchmark'}:{' '}
                   {adaptiveGoal.toLocaleString()}
                 </span>
               </>
@@ -320,7 +320,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
                 textAnchor="end"
                 className="pv-goal-label"
               >
-                {metric === 'calories' ? 'Calorie Goal' : '70th Pct Goal'} (
+                {metric === 'calories' ? 'Calorie Goal' : 'Personal Benchmark'} (
                 {adaptiveGoal.toLocaleString()} {unitLabel})
               </text>
             </>
@@ -425,7 +425,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
               <i className="pv-leg-dash" />{' '}
               {metric === 'calories'
                 ? 'Daily Calorie Goal'
-                : '70th Pct Goal (prior 9 sessions)'}
+                : 'Personal Benchmark'}
             </span>
           </>
         )}

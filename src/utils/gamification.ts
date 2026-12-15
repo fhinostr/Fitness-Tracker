@@ -81,9 +81,9 @@ export interface GamificationSummary {
   currentStreakDays: number;
   bestStreakDays: number;
   verifiedSetsCount: number;
+  verifiedRepsCount: number;
   verifiedExercisesCount: number;
   verifiedCardioCount: number;
-  totalTonnageLbs: number;
   passedProgressionWeeks: number;
   todayQuest: {
     week: number;
@@ -148,10 +148,10 @@ export function computeGamificationSummary(opts: {
 
   let baseXp = 0;
   let verifiedSetsCount = 0;
+  let verifiedRepsCount = 0;
   let verifiedExercisesCount = 0;
   let completedDaysCount = 0;
   let totalProgramDays = 0;
-  let totalTonnageLbs = 0;
   let pausedBenchSessionsCleared = 0;
   let heavySinglesSessionsCleared = 0;
   let fullWeeksSwept = 0;
@@ -207,10 +207,9 @@ export function computeGamificationSummary(opts: {
               baseXp += 25;
             }
 
-            const w = parseFloat(logged.actual_weight_lbs);
             const r = parseInt(logged.actual_reps, 10);
-            if (!Number.isNaN(w) && !Number.isNaN(r) && w > 0 && r > 0) {
-              totalTonnageLbs += w * r;
+            if (!Number.isNaN(r) && r > 0) {
+              verifiedRepsCount += r;
             }
           }
         }
@@ -368,26 +367,26 @@ export function computeGamificationSummary(opts: {
       progressLabel: `${Math.min(3, passedProgressionWeeks)} / 3 weeks`,
     },
     {
-      id: 'tonnage_10k',
-      title: '10,000 lbs Iron Mover',
-      description: 'Accumulate 10,000 lbs of verified bar volume.',
+      id: 'reps_500',
+      title: '500 Reps Logged',
+      description: 'Complete 500 total reps across your workouts.',
       xpBonus: 200,
       iconKey: 'award',
-      unlocked: totalTonnageLbs >= 10_000,
-      progressCurrent: Math.min(10_000, Math.round(totalTonnageLbs)),
-      progressTarget: 10_000,
-      progressLabel: `${Math.min(10_000, Math.round(totalTonnageLbs)).toLocaleString()} / 10,000 lbs`,
+      unlocked: verifiedRepsCount >= 500,
+      progressCurrent: Math.min(500, verifiedRepsCount),
+      progressTarget: 500,
+      progressLabel: `${Math.min(500, verifiedRepsCount).toLocaleString()} / 500 reps`,
     },
     {
-      id: 'tonnage_50k',
-      title: '50,000 lbs Volume Titan',
-      description: 'Accumulate 50,000 lbs of verified bar volume.',
+      id: 'reps_2000',
+      title: '2,000 Reps Logged',
+      description: 'Complete 2,000 total reps across your workouts.',
       xpBonus: 400,
       iconKey: 'trophy',
-      unlocked: totalTonnageLbs >= 50_000,
-      progressCurrent: Math.min(50_000, Math.round(totalTonnageLbs)),
-      progressTarget: 50_000,
-      progressLabel: `${Math.min(50_000, Math.round(totalTonnageLbs)).toLocaleString()} / 50,000 lbs`,
+      unlocked: verifiedRepsCount >= 2000,
+      progressCurrent: Math.min(2000, verifiedRepsCount),
+      progressTarget: 2000,
+      progressLabel: `${Math.min(2000, verifiedRepsCount).toLocaleString()} / 2,000 reps`,
     },
     {
       id: 'hybrid_engine',
@@ -469,9 +468,9 @@ export function computeGamificationSummary(opts: {
     currentStreakDays,
     bestStreakDays,
     verifiedSetsCount,
+    verifiedRepsCount,
     verifiedExercisesCount,
     verifiedCardioCount,
-    totalTonnageLbs,
     passedProgressionWeeks,
     todayQuest: {
       week: todayContext.activeWeek,

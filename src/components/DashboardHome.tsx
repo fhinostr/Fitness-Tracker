@@ -402,7 +402,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         <section className="dash-card">
           <div className="plan-row-between">
             <span className="section-micro-label">
-              {isBenchProtocol ? '8-WEEK HABIT GRID' : 'WEEKLY HABIT GRID'}
+              {isBenchProtocol ? '8-WEEK WORKOUT GRID' : 'WEEKLY WORKOUT GRID'}
             </span>
             <span className="section-micro-value">
               {gamification.completedDaysCount} CLEARED
@@ -446,7 +446,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       {/* 4. 14-DAY CALORIE & LOGGING ADHERENCE */}
       <section className="dash-card">
         <div className="plan-row-between">
-          <span className="section-micro-label">14-DAY CALORIE &amp; LOGGING ADHERENCE</span>
+          <span className="section-micro-label">LAST 14 DAYS · CALORIES &amp; LOGGING</span>
           <span className="section-micro-value">
             {nutritionAdherence.totalDaysWithinGoal} WITHIN GOAL ·{' '}
             {nutritionAdherence.totalDaysLogged} LOGGED
@@ -482,7 +482,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       {/* 5. OBJECTIVE MILESTONES */}
       <section className="dash-card">
         <div className="plan-row-between">
-          <span className="section-micro-label">OBJECTIVE MILESTONES</span>
+          <span className="section-micro-label">MILESTONES</span>
           <span className="section-micro-value">
             {gamification.unlockedAchievementsCount}/
             {gamification.achievements.length} HIT

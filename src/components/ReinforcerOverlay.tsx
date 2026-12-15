@@ -40,7 +40,7 @@ export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
     sets: gamification.verifiedSetsCount,
     exercises: gamification.verifiedExercisesCount,
     days: gamification.completedDaysCount,
-    tonnage: gamification.totalTonnageLbs,
+    reps: gamification.verifiedRepsCount,
     logStreak: nutritionAdherence.loggingStreakDays,
     calGoalStreak: nutritionAdherence.calorieGoalStreakDays,
     foodCals: nutritionAdherence.today.foodCalories,
@@ -59,7 +59,7 @@ export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
         sets: gamification.verifiedSetsCount,
         exercises: gamification.verifiedExercisesCount,
         days: gamification.completedDaysCount,
-        tonnage: gamification.totalTonnageLbs,
+        reps: gamification.verifiedRepsCount,
         logStreak: nutritionAdherence.loggingStreakDays,
         calGoalStreak: nutritionAdherence.calorieGoalStreakDays,
         foodCals: nutritionAdherence.today.foodCalories,
@@ -85,7 +85,7 @@ export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
 
     if (setDelta > 0 || exerciseCompleted || dayCompleted || newlyUnlockedBadge) {
       let headline = 'Set Logged';
-      let subline: string | undefined = `${gamification.verifiedSetsCount} total sets · ${gamification.totalTonnageLbs.toLocaleString()} lbs`;
+      let subline: string | undefined = `${gamification.verifiedSetsCount} sets · ${gamification.verifiedRepsCount.toLocaleString()} reps`;
       let badgeText = `+${Math.max(1, setDelta)} Set`;
       let tier: RewardToast['tier'] = 'set';
 
@@ -145,7 +145,7 @@ export const ReinforcerOverlay: React.FC<ReinforcerOverlayProps> = ({
       sets: gamification.verifiedSetsCount,
       exercises: gamification.verifiedExercisesCount,
       days: gamification.completedDaysCount,
-      tonnage: gamification.totalTonnageLbs,
+      reps: gamification.verifiedRepsCount,
       logStreak: nutritionAdherence.loggingStreakDays,
       calGoalStreak: nutritionAdherence.calorieGoalStreakDays,
       foodCals: nutritionAdherence.today.foodCalories,

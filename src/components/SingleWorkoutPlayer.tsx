@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Check,
@@ -20,10 +20,16 @@ import {
   ExerciseVerification,
   LoggedSetState,
 } from '../types/workout';
+import {
+  computeExerciseProgression,
+  computePostWorkoutMilestones,
+} from '../utils/autoProgression';
 import { ExerciseVisual } from './ExerciseVisual';
+import { PostWorkoutSummaryModal } from './PostWorkoutSummaryModal';
 
 interface SingleWorkoutPlayerProps {
   day: DayWorkout;
+  allDays: DayWorkout[];
   weekdayLabel: string;
   exercisesState: Record<string, ExerciseVerification>;
   substitutionsState: Record<string, ExerciseSubstitution>;
@@ -93,6 +99,7 @@ function shortSetLabel(label: string | undefined, idx: number): string {
 
 export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   day,
+  allDays,
   weekdayLabel,
   exercisesState,
   substitutionsState,
@@ -124,10 +131,15 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const [swapOpen, setSwapOpen] = useState<boolean>(false);
   const [customSubName, setCustomSubName] = useState<string>('');
   const [customSubWeight, setCustomSubWeight] = useState<string>('');
+  const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
+  const [summaryDurationMin, setSummaryDurationMin] = useState<number>(1);
+  const sessionStartRef = useRef<number>(Date.now());
 
   useEffect(() => {
     setStepIndex(findInitialStep());
     setSwapOpen(false);
+    setSummaryOpen(false);
+    sessionStartRef.current = Date.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day.session_id]);
 
@@ -152,13 +164,22 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === totalSteps - 1;
 
+  const openPostWorkoutSummary = () => {
+    const mins = Math.max(
+      1,
+      Math.round((Date.now() - sessionStartRef.current) / 60000)
+    );
+    setSummaryDurationMin(mins);
+    setSummaryOpen(true);
+  };
+
   // Hitting NEXT (or FINISH) automatically verifies & saves the exercise!
   const handleNextOrFinishExercise = (exercise: ExercisePrescription) => {
     onCompleteExercise(exercise);
     if (isLast) {
       window.setTimeout(() => {
-        onBackToDashboard();
-      }, 280);
+        openPostWorkoutSummary();
+      }, 220);
     } else {
       setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
     }
@@ -167,15 +188,15 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const handleNextOrFinishCardio = (cardio: CardioPrescription) => {
     onCompleteCardio(cardio);
     window.setTimeout(() => {
-      onBackToDashboard();
-    }, 280);
+      openPostWorkoutSummary();
+    }, 220);
   };
 
   const advanceOrFinish = () => {
     if (isLast) {
       window.setTimeout(() => {
-        onBackToDashboard();
-      }, 200);
+        openPostWorkoutSummary();
+      }, 180);
     } else {
       setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
     }
@@ -207,6 +228,40 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const substituteOptions = activeExercise
     ? getSubstituteOptions(activeExercise)
     : [];
+
+  const activeProgression = useMemo(() => {
+    if (!activeExercise) return null;
+    const firstWorking =
+      activeExercise.sets.find((s) => !s.is_warmup) ?? activeExercise.sets[0];
+    const fallbackWeight = firstWorking
+      ? getRecommendedSetWeightLbs(activeExercise, firstWorking.set_index)
+      : null;
+    return computeExerciseProgression({
+      exercise: activeExercise,
+      currentDay: day,
+      allDays,
+      exercisesState,
+      substitutionsState,
+      fallbackWeightLbs: fallbackWeight,
+    });
+  }, [
+    activeExercise,
+    allDays,
+    day,
+    exercisesState,
+    getRecommendedSetWeightLbs,
+    substitutionsState,
+  ]);
+
+  const postWorkoutMilestones = useMemo(() => {
+    if (!summaryOpen) return [];
+    return computePostWorkoutMilestones({
+      currentDay: day,
+      allDays,
+      exercisesState,
+      substitutionsState,
+    });
+  }, [allDays, day, exercisesState, substitutionsState, summaryOpen]);
 
   return (
     <div className="player-wrap">
@@ -440,6 +495,20 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               </div>
             </div>
           </div>
+
+          {/* SMART AUTO-PROGRESSION: LAST SESSION vs. TODAY'S TARGET */}
+          {activeExercise.category !== 'recovery' && activeProgression && (
+            <div className="progression-inline-bar" title={activeProgression.progressionCue}>
+              <div className="prog-pill">
+                <span className="prog-lbl">Last Session</span>
+                <strong>{activeProgression.lastSessionLabel ?? 'First time'}</strong>
+              </div>
+              <div className="prog-pill target">
+                <span className="prog-lbl">Today&apos;s Target</span>
+                <strong>{activeProgression.todayTargetLabel}</strong>
+              </div>
+            </div>
+          )}
 
           {/* UP-TOP RECOMMENDED WEIGHT PER SET RIBBON */}
           {activeExercise.category !== 'recovery' && (
@@ -734,6 +803,20 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
           </div>
         </div>
       )}
+
+      <PostWorkoutSummaryModal
+        open={summaryOpen}
+        day={day}
+        durationMinutes={summaryDurationMin}
+        exercisesState={exercisesState}
+        substitutionsState={substitutionsState}
+        milestones={postWorkoutMilestones}
+        onDone={() => {
+          setSummaryOpen(false);
+          onBackToDashboard();
+        }}
+        onStay={() => setSummaryOpen(false)}
+      />
     </div>
   );
 };

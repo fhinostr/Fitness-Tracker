@@ -44,8 +44,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 }) => {
   const allWeeks = getAllWeeksWorkouts(splitVariant);
 
-  // Aggregate total tonnage lifted (lbs), total verified exercises, total verified sets, cardio minutes
-  let totalTonnageLbs = 0;
+  // Aggregate total reps, total verified exercises, total verified sets, cardio minutes
+  let totalRepsCompleted = 0;
   let totalVerifiedExercises = 0;
   let totalPrescribedExercises = 0;
   let totalCompletedSets = 0;
@@ -60,10 +60,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           const logged = exState?.sets?.[s.set_index];
           if (logged?.completed) {
             totalCompletedSets += 1;
-            const w = parseFloat(logged.actual_weight_lbs);
             const r = parseInt(logged.actual_reps, 10);
-            if (!Number.isNaN(w) && !Number.isNaN(r) && w > 0 && r > 0) {
-              totalTonnageLbs += w * r;
+            if (!Number.isNaN(r) && r > 0) {
+              totalRepsCompleted += r;
             }
           }
         }
@@ -163,13 +162,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
         <div className="kpi-card">
           <div className="kpi-top">
-            <span className="kpi-label">Total Tonnage Lifted</span>
+            <span className="kpi-label">Total Reps Completed</span>
             <Dumbbell size={16} className="icon-blue" />
           </div>
           <div className="kpi-value">
-            {totalTonnageLbs.toLocaleString()} <span className="kpi-denom">lbs</span>
+            {totalRepsCompleted.toLocaleString()} <span className="kpi-denom">reps</span>
           </div>
-          <div className="kpi-foot">Cumulative verified bar volume</div>
+          <div className="kpi-foot">{totalCompletedSets} completed sets</div>
         </div>
 
         <div className="kpi-card">
