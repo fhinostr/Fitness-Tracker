@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Award,
   Calendar,
-  CheckCircle2,
   Crown,
   Dumbbell,
   Flame,
@@ -136,16 +135,6 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   );
   const isTodaySelected = currentCal.isoDate === todayContext.todayIso;
 
-  const programCompletionPct = Math.round(
-    (gamification.completedDaysCount / Math.max(1, gamification.totalProgramDays)) * 100
-  );
-
-  // Progress Ring SVG (Objective Program Adherence)
-  const radius = 48;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset =
-    circumference - (programCompletionPct / 100) * circumference;
-
   // Group heatmap cells into 8 rows
   const weeksHeatmap: Record<number, typeof gamification.heatmapCells> = {};
   for (const cell of gamification.heatmapCells) {
@@ -153,141 +142,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
     weeksHeatmap[cell.week].push(cell);
   }
 
-  const calPctToday = Math.min(
-    100,
-    Math.round(
-      (nutritionAdherence.today.foodCalories /
-        Math.max(1, nutritionAdherence.today.effectiveGoal)) *
-        100
-    )
-  );
-
   return (
     <div className="dashboard-clean">
-      {/* 1. OBJECTIVE CONSISTENCY & STREAK DASHBOARD */}
-      <section className="dash-card hero-progress-card">
-        <div className="hero-progress-top">
-          <div className="xp-ring-box">
-            <svg width="114" height="114" viewBox="0 0 114 114">
-              <circle
-                cx="57"
-                cy="57"
-                r={radius}
-                className="ring-track"
-                strokeWidth="9"
-                fill="none"
-              />
-              <circle
-                cx="57"
-                cy="57"
-                r={radius}
-                className="ring-fill"
-                strokeWidth="9"
-                fill="none"
-                strokeDasharray={circumference}
-                strokeDashoffset={dashOffset}
-                strokeLinecap="round"
-                transform="rotate(-90 57 57)"
-              />
-            </svg>
-            <div className="ring-inner-text">
-              <span className="ring-lv">{programCompletionPct}%</span>
-              <span className="ring-pct">
-                {gamification.completedDaysCount}/{gamification.totalProgramDays}d
-              </span>
-            </div>
-          </div>
-
-          <div className="hero-progress-meta">
-            <span className="eyebrow-red">CONSISTENCY &amp; STREAKS</span>
-            <h2 className="rank-headline">
-              {gamification.verifiedSetsCount.toLocaleString()} Sets ·{' '}
-              {gamification.totalTonnageLbs.toLocaleString()} lbs
-            </h2>
-
-            <div className="obj-today-cal-row" onClick={onOpenCalories} role="button" tabIndex={0}>
-              <div className="obj-cal-head">
-                <span>Today&apos;s Calories</span>
-                <strong>
-                  {nutritionAdherence.today.foodCalories.toLocaleString()} /{' '}
-                  {nutritionAdherence.today.effectiveGoal.toLocaleString()} kcal
-                </strong>
-              </div>
-              <div className="clean-xp-bar">
-                <div
-                  className={`clean-xp-fill ${
-                    nutritionAdherence.today.logged &&
-                    !nutritionAdherence.today.withinGoal
-                      ? 'over'
-                      : ''
-                  }`}
-                  style={{ width: `${calPctToday}%` }}
-                />
-              </div>
-              <div className="obj-cal-sub">
-                <span>
-                  P {nutritionAdherence.today.protein}/
-                  {nutritionAdherence.today.targetProteinG}g · C{' '}
-                  {nutritionAdherence.today.carbs}/
-                  {nutritionAdherence.today.targetCarbsG}g · F{' '}
-                  {nutritionAdherence.today.fat}/
-                  {nutritionAdherence.today.targetFatG}g
-                </span>
-                <span
-                  className={`obj-cal-badge ${
-                    !nutritionAdherence.today.logged
-                      ? 'neutral'
-                      : nutritionAdherence.today.withinGoal
-                      ? 'pass'
-                      : 'over'
-                  }`}
-                >
-                  {!nutritionAdherence.today.logged
-                    ? 'Not Logged'
-                    : nutritionAdherence.today.withinGoal
-                    ? 'Within Goal'
-                    : `Over ${Math.abs(nutritionAdherence.today.remainingCalories)}`}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="hero-stat-strip">
-          <div className="hero-stat-box">
-            <Dumbbell size={16} className="text-red" />
-            <div>
-              <div className="stat-num">{gamification.currentStreakDays}d</div>
-              <div className="stat-lbl">
-                Workout Streak (Best {gamification.bestStreakDays}d)
-              </div>
-            </div>
-          </div>
-          <div className="hero-stat-box">
-            <CheckCircle2 size={16} className="text-white" />
-            <div>
-              <div className="stat-num">{nutritionAdherence.loggingStreakDays}d</div>
-              <div className="stat-lbl">
-                Logging Streak (Best {nutritionAdherence.bestLoggingStreakDays}d)
-              </div>
-            </div>
-          </div>
-          <div className="hero-stat-box" onClick={onOpenCalories} style={{ cursor: 'pointer' }}>
-            <Flame size={16} className="text-red" />
-            <div>
-              <div className="stat-num">
-                {nutritionAdherence.calorieGoalStreakDays}d
-              </div>
-              <div className="stat-lbl">
-                Calorie Goal Streak (Best{' '}
-                {nutritionAdherence.bestCalorieGoalStreakDays}d)
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 1B. DUAL-VIEW PROGRESS VISUAL (Cumulative Curve & Daily + 70th Pct Goal) */}
+      {/* 1. DUAL-VIEW PROGRESS VISUAL + STREAKS (Default: Daily + Goal) */}
       <ProgressVisual
         protocolId={protocolId}
         protocolTrack={protocolTrack}
@@ -295,6 +152,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         exercisesState={exercisesState}
         todayContext={todayContext}
         selectedWeek={selectedWeek}
+        gamification={gamification}
+        nutritionAdherence={nutritionAdherence}
+        onOpenCalories={onOpenCalories}
       />
 
       {/* 2. START WORKOUT BANNER (Directly Under Progress Dashboard & Above Current Split) */}

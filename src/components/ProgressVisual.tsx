@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, TrendingUp } from 'lucide-react';
+import {
+  Activity,
+  CheckCircle2,
+  Dumbbell,
+  Flame,
+  TrendingUp,
+} from 'lucide-react';
 import {
   ExerciseVerification,
   ProtocolId,
@@ -7,6 +13,8 @@ import {
   SplitVariant,
 } from '../types/workout';
 import { TodayProgramContext } from '../utils/calendar';
+import { GamificationSummary } from '../utils/gamification';
+import { NutritionAdherenceSummary } from '../utils/nutritionMetrics';
 import {
   buildProgressSeries,
   ProgressMetric,
@@ -19,9 +27,12 @@ interface ProgressVisualProps {
   exercisesState: Record<string, ExerciseVerification>;
   todayContext: TodayProgramContext;
   selectedWeek: number;
+  gamification: GamificationSummary;
+  nutritionAdherence: NutritionAdherenceSummary;
+  onOpenCalories: () => void;
 }
 
-type ChartViewMode = 'cumulative' | 'daily';
+type ChartViewMode = 'daily' | 'cumulative';
 
 export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   protocolId,
@@ -30,8 +41,11 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   exercisesState,
   todayContext,
   selectedWeek,
+  gamification,
+  nutritionAdherence,
+  onOpenCalories,
 }) => {
-  const [viewMode, setViewMode] = useState<ChartViewMode>('cumulative');
+  const [viewMode, setViewMode] = useState<ChartViewMode>('daily');
   const [metric, setMetric] = useState<ProgressMetric>('volume');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pulseActive, setPulseActive] = useState(false);
@@ -149,20 +163,20 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
           <button
             type="button"
             role="tab"
-            aria-selected={viewMode === 'cumulative'}
-            className={`pv-toggle-btn ${viewMode === 'cumulative' ? 'active' : ''}`}
-            onClick={() => setViewMode('cumulative')}
-          >
-            <TrendingUp size={13} /> Cumulative
-          </button>
-          <button
-            type="button"
-            role="tab"
             aria-selected={viewMode === 'daily'}
             className={`pv-toggle-btn ${viewMode === 'daily' ? 'active' : ''}`}
             onClick={() => setViewMode('daily')}
           >
             <Activity size={13} /> Daily + Goal
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'cumulative'}
+            className={`pv-toggle-btn ${viewMode === 'cumulative' ? 'active' : ''}`}
+            onClick={() => setViewMode('cumulative')}
+          >
+            <TrendingUp size={13} /> Cumulative
           </button>
         </div>
 
@@ -369,6 +383,45 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             </span>
           </>
         )}
+      </div>
+
+      {/* Unified Objective Streaks + Today's Calorie Status */}
+      <div className="hero-stat-strip pv-streaks-strip">
+        <div className="hero-stat-box">
+          <Dumbbell size={16} className="text-red" />
+          <div>
+            <div className="stat-num">{gamification.currentStreakDays}d</div>
+            <div className="stat-lbl">
+              Workout Streak (Best {gamification.bestStreakDays}d)
+            </div>
+          </div>
+        </div>
+        <div className="hero-stat-box">
+          <CheckCircle2 size={16} className="text-white" />
+          <div>
+            <div className="stat-num">{nutritionAdherence.loggingStreakDays}d</div>
+            <div className="stat-lbl">
+              Logging Streak (Best {nutritionAdherence.bestLoggingStreakDays}d)
+            </div>
+          </div>
+        </div>
+        <div
+          className="hero-stat-box"
+          onClick={onOpenCalories}
+          style={{ cursor: 'pointer' }}
+        >
+          <Flame size={16} className="text-red" />
+          <div>
+            <div className="stat-num">
+              {nutritionAdherence.calorieGoalStreakDays}d
+            </div>
+            <div className="stat-lbl">
+              Calorie Goal Streak ·{' '}
+              {nutritionAdherence.today.foodCalories.toLocaleString()}/
+              {nutritionAdherence.today.effectiveGoal.toLocaleString()} kcal
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
