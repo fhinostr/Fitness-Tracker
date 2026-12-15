@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Dumbbell,
+  Flame,
   LayoutGrid,
   RotateCcw,
   Smartphone,
@@ -9,6 +10,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AccountModal } from './components/AccountModal';
+import { CaloriesTab } from './components/CaloriesTab';
 import { DashboardHome } from './components/DashboardHome';
 import {
   BeforeInstallPromptEvent,
@@ -24,7 +26,7 @@ import { useWorkoutStore } from './hooks/useWorkoutStore';
 import { getDayCalendarLabel } from './utils/calendar';
 import { computeGamificationSummary } from './utils/gamification';
 
-type ActiveTab = 'dashboard' | 'workout';
+type ActiveTab = 'dashboard' | 'workout' | 'calories';
 
 export const App: React.FC = () => {
   const {
@@ -119,6 +121,15 @@ export const App: React.FC = () => {
     effectiveSplit
   );
 
+  const isCardioDoneToday = currentDay.cardio
+    ? Boolean(state.cardio[currentDay.cardio.id]?.verified)
+    : false;
+  const syncedWorkoutCaloriesToday =
+    currentDayProgress.completedSets * 12 + (isCardioDoneToday ? 180 : 0);
+  const syncedWorkoutSummary = `${currentDayProgress.completedSets} sets${
+    isCardioDoneToday ? ' + cardio' : ''
+  } (${currentDay.title})`;
+
   const handleStartTimer = (exerciseName: string, durationSeconds: number) => {
     setActiveTimer({
       key: Date.now(),
@@ -173,6 +184,14 @@ export const App: React.FC = () => {
                 {currentDayProgress.verifiedRequired}/
                 {currentDayProgress.totalRequired}
               </span>
+            </button>
+            <button
+              type="button"
+              className={`main-tab ${activeTab === 'calories' ? 'active' : ''}`}
+              onClick={() => setActiveTab('calories')}
+            >
+              <Flame size={15} />
+              <span>Calories</span>
             </button>
           </nav>
 
@@ -273,7 +292,7 @@ export const App: React.FC = () => {
             onJumpToToday={jumpToToday}
             onStartWorkout={() => setActiveTab('workout')}
           />
-        ) : (
+        ) : activeTab === 'workout' ? (
           <SingleWorkoutPlayer
             day={currentDay}
             weekdayLabel={currentDayCal.weekdayShort}
@@ -291,6 +310,12 @@ export const App: React.FC = () => {
             onUpdateCardioField={updateCardioField}
             onStartRestTimer={handleStartTimer}
             onBackToDashboard={() => setActiveTab('dashboard')}
+          />
+        ) : (
+          <CaloriesTab
+            activeAccount={activeAccount}
+            syncedWorkoutCaloriesToday={syncedWorkoutCaloriesToday}
+            syncedWorkoutSummary={syncedWorkoutSummary}
           />
         )}
       </main>
