@@ -4650,3 +4650,19 @@ textarea {
   background: #16a34a;
   box-shadow: 0 6px 18px rgba(22, 163, 74, 0.34);
 }
+
+.global-db-divider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #38bdf8;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.food-result-row.global-hit {
+  border-color: rgba(56, 189, 248, 0.18);
+}

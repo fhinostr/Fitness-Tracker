@@ -3,6 +3,7 @@ import {
   Barcode,
   Bookmark,
   Camera,
+  Globe,
   Plus,
   Search,
   Sparkles,
@@ -10,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { FoodItem, MealType, SavedMeal } from '../types/nutrition';
+import { searchGlobalFoodDatabases } from '../utils/globalFoodSearch';
 
 interface FoodSearchModalProps {
   open: boolean;
@@ -69,6 +71,8 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   const [category, setCategory] = useState('All');
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [servings, setServings] = useState<string>('1');
+  const [globalResults, setGlobalResults] = useState<FoodItem[]>([]);
+  const [globalLoading, setGlobalLoading] = useState(false);
 
   // Quick Add state
   const [qaName, setQaName] = useState('');
@@ -116,6 +120,35 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   useEffect(() => {
     return () => stopCamera();
   }, []);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || tab !== 'search' || q.length < 2) {
+      setGlobalResults([]);
+      setGlobalLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setGlobalLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const items = await searchGlobalFoodDatabases(q, controller.signal);
+        if (!controller.signal.aborted) {
+          setGlobalResults(items);
+        }
+      } catch {
+        if (!controller.signal.aborted) setGlobalResults([]);
+      } finally {
+        if (!controller.signal.aborted) setGlobalLoading(false);
+      }
+    }, 380);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [open, query, tab]);
 
   const filteredFoods = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -429,48 +462,99 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
                 </div>
 
                 <div className="food-results-list">
-                  {filteredFoods.length === 0 ? (
+                  {filteredFoods.length === 0 && !globalLoading && globalResults.length === 0 ? (
                     <div className="food-empty-state">
                       No matching foods. Try Quick Add or create a custom food!
                     </div>
                   ) : (
-                    filteredFoods.map((item) => (
-                      <div key={item.id} className="food-result-row">
-                        <button
-                          type="button"
-                          className="food-result-main"
-                          onClick={() => {
-                            setSelectedFood(item);
-                            setServings('1');
-                          }}
-                        >
-                          <div className="food-result-title">
-                            <strong>{item.name}</strong>
-                            <span>
-                              {item.brand ? `${item.brand} · ` : ''}
-                              {item.servingLabel}
-                            </span>
-                          </div>
-                          <div className="food-result-macros">
-                            <strong>{item.calories} kcal</strong>
-                            <span>
-                              P {item.protein}g · C {item.carbs}g · F {item.fat}g
-                            </span>
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          className="food-quick-plus"
-                          title={`Quick add 1 serving to ${MEAL_LABELS[meal]}`}
-                          onClick={() => {
-                            onAddFood(item, 1);
-                            onClose();
-                          }}
-                        >
-                          <Plus size={15} />
-                        </button>
-                      </div>
-                    ))
+                    <>
+                      {filteredFoods.map((item) => (
+                        <div key={item.id} className="food-result-row">
+                          <button
+                            type="button"
+                            className="food-result-main"
+                            onClick={() => {
+                              setSelectedFood(item);
+                              setServings('1');
+                            }}
+                          >
+                            <div className="food-result-title">
+                              <strong>{item.name}</strong>
+                              <span>
+                                {item.brand ? `${item.brand} · ` : ''}
+                                {item.servingLabel}
+                              </span>
+                            </div>
+                            <div className="food-result-macros">
+                              <strong>{item.calories} kcal</strong>
+                              <span>
+                                P {item.protein}g · C {item.carbs}g · F {item.fat}g
+                              </span>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            className="food-quick-plus"
+                            title={`Quick add 1 serving to ${MEAL_LABELS[meal]}`}
+                            onClick={() => {
+                              onAddFood(item, 1);
+                              onClose();
+                            }}
+                          >
+                            <Plus size={15} />
+                          </button>
+                        </div>
+                      ))}
+
+                      {query.trim().length >= 2 && (
+                        <div className="global-db-divider">
+                          <Globe size={12} />
+                          <span>
+                            {globalLoading
+                              ? 'Searching USDA & OpenFoodFacts (3M+ foods)...'
+                              : `USDA & OpenFoodFacts (${globalResults.length} matches)`}
+                          </span>
+                        </div>
+                      )}
+
+                      {globalResults.map((item) => (
+                        <div key={item.id} className="food-result-row global-hit">
+                          <button
+                            type="button"
+                            className="food-result-main"
+                            onClick={() => {
+                              setSelectedFood(item);
+                              setServings('1');
+                            }}
+                          >
+                            <div className="food-result-title">
+                              <strong>{item.name}</strong>
+                              <span>
+                                {item.brand ? `${item.brand} · ` : ''}
+                                {item.servingLabel}
+                              </span>
+                            </div>
+                            <div className="food-result-macros">
+                              <strong>{item.calories} kcal</strong>
+                              <span>
+                                P {item.protein}g · C {item.carbs}g · F {item.fat}g
+                              </span>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            className="food-quick-plus"
+                            title={`Quick add 1 serving to ${MEAL_LABELS[meal]}`}
+                            onClick={() => {
+                              onAddFood(item, 1);
+                              onClose();
+                            }}
+                          >
+                            <Plus size={15} />
+                          </button>
+                        </div>
+                      ))}
+                    </>
                   )}
                 </div>
               </>
