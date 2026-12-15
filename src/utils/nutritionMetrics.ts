@@ -84,10 +84,12 @@ function getDayFoodAndExercise(
 
 export function computeNutritionAdherence(
   state: NutritionStoreState,
-  syncedWorkoutCaloriesToday: number
+  syncedWorkoutCaloriesToday: number,
+  workoutLoggedDates: string[] = []
 ): NutritionAdherenceSummary {
   const todayIso = getTodayIso();
   const yesterdayIso = shiftDateIso(todayIso, -1);
+  const workoutSet = new Set(workoutLoggedDates);
 
   const todayStats = getDayFoodAndExercise(
     state,
@@ -96,9 +98,16 @@ export function computeNutritionAdherence(
     todayIso
   );
 
+  const isAnyLoggedOnDate = (iso: string) =>
+    getDayFoodAndExercise(state, iso, syncedWorkoutCaloriesToday, todayIso)
+      .logged || workoutSet.has(iso);
+
   // Compute current streaks (ending today if logged, else ending yesterday)
-  const calcCurrentStreak = (predicate: (iso: string) => boolean) => {
-    const startIso = todayStats.logged ? todayIso : yesterdayIso;
+  const calcCurrentStreak = (
+    startedToday: boolean,
+    predicate: (iso: string) => boolean
+  ) => {
+    const startIso = startedToday ? todayIso : yesterdayIso;
     let streak = 0;
     let cursor = startIso;
     for (let i = 0; i < 365; i++) {
@@ -113,18 +122,21 @@ export function computeNutritionAdherence(
   };
 
   const loggingStreakDays = calcCurrentStreak(
-    (iso) =>
-      getDayFoodAndExercise(state, iso, syncedWorkoutCaloriesToday, todayIso).logged
+    isAnyLoggedOnDate(todayIso),
+    isAnyLoggedOnDate
   );
 
   const calorieGoalStreakDays = calcCurrentStreak(
+    todayStats.logged,
     (iso) =>
       getDayFoodAndExercise(state, iso, syncedWorkoutCaloriesToday, todayIso)
         .withinGoal
   );
 
   // Compute best streaks & totals across all logged dates
-  const allDates = Object.keys(state.logsByDate).sort();
+  const allDates = Array.from(
+    new Set([...Object.keys(state.logsByDate), ...workoutLoggedDates])
+  ).sort();
   let totalDaysLogged = 0;
   let totalDaysWithinGoal = 0;
   let bestLoggingStreakDays = loggingStreakDays;
@@ -141,9 +153,10 @@ export function computeNutritionAdherence(
       syncedWorkoutCaloriesToday,
       todayIso
     );
+    const anyLogged = s.logged || workoutSet.has(iso);
     const isConsecutive = prevDate !== null && shiftDateIso(prevDate, 1) === iso;
 
-    if (s.logged) {
+    if (anyLogged) {
       totalDaysLogged += 1;
       runLog = isConsecutive ? runLog + 1 : 1;
       if (runLog > bestLoggingStreakDays) bestLoggingStreakDays = runLog;

@@ -139,7 +139,8 @@ export const App: React.FC = () => {
   const nutritionStore = useNutritionStore(activeAccount);
   const nutritionAdherence = computeNutritionAdherence(
     nutritionStore.state,
-    syncedWorkoutCaloriesToday
+    syncedWorkoutCaloriesToday,
+    gamification.workoutLoggedDates
   );
 
   const handleStartTimer = (exerciseName: string, durationSeconds: number) => {

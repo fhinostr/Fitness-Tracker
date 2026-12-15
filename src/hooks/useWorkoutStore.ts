@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   evaluateWeeklyProgression,
   getPhaseForWeek,
@@ -195,6 +195,7 @@ function loadStateForAccount(
 
 export function useWorkoutStore(activeAccount: UserAccount | null) {
   const activeAccountId = activeAccount?.id ?? null;
+  const loadedAccountIdRef = useRef<string | null>(activeAccountId);
   const [state, setState] = useState<WorkoutStoreState>(() =>
     loadStateForAccount(activeAccount)
   );
@@ -202,6 +203,7 @@ export function useWorkoutStore(activeAccount: UserAccount | null) {
 
   // Reload state whenever the signed-in user switches accounts
   useEffect(() => {
+    loadedAccountIdRef.current = activeAccountId;
     setState(loadStateForAccount(activeAccount));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeAccountId]);
@@ -231,6 +233,7 @@ export function useWorkoutStore(activeAccount: UserAccount | null) {
 
   useEffect(() => {
     if (!activeAccountId) return;
+    if (loadedAccountIdRef.current !== activeAccountId) return;
     try {
       localStorage.setItem(
         getAccountStorageKey(activeAccountId),

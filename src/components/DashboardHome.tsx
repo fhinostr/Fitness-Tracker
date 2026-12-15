@@ -162,7 +162,11 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
       />
 
       {/* 2. START WORKOUT BANNER (Directly Under Progress Dashboard & Above Current Split) */}
-      <section className="dash-card today-workout-callout start-workout-banner">
+      <section
+        className={`dash-card today-workout-callout start-workout-banner ${
+          currentDayProgress.isDayComplete ? 'is-complete' : ''
+        }`}
+      >
         <div className="callout-info">
           <div className="callout-day-line">
             <span>
@@ -172,25 +176,29 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
               {currentCal.weekdayName.toUpperCase()} · {currentCal.shortDate}
             </span>
             {isTodaySelected && <span className="live-today-tag">TODAY</span>}
+            {currentDayProgress.isDayComplete && (
+              <span className="live-done-tag">LOGGED ✓</span>
+            )}
           </div>
           <h3 className="callout-workout-title">{currentDay.title}</h3>
           <div className="callout-meta">
-            {currentDayProgress.verifiedRequired}/
-            {currentDayProgress.totalRequired} exercises ·{' '}
-            {currentDayProgress.completedSets}/{currentDayProgress.totalSets}{' '}
-            sets done
+            {currentDayProgress.isDayComplete
+              ? `All ${currentDayProgress.verifiedRequired} exercises & ${currentDayProgress.completedSets} sets logged!`
+              : `${currentDayProgress.verifiedRequired}/${currentDayProgress.totalRequired} exercises · ${currentDayProgress.completedSets}/${currentDayProgress.totalSets} sets done`}
           </div>
         </div>
 
         <button
           type="button"
-          className="primary-workout-cta"
+          className={`primary-workout-cta ${
+            currentDayProgress.isDayComplete ? 'done' : ''
+          }`}
           onClick={onStartWorkout}
         >
           <Play size={18} fill="currentColor" />
           <span>
             {currentDayProgress.isDayComplete
-              ? 'REVIEW WORKOUT'
+              ? 'WORKOUT COMPLETE ✓'
               : currentDayProgress.completedSets > 0
               ? 'CONTINUE WORKOUT'
               : 'START WORKOUT'}

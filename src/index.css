@@ -4629,3 +4629,24 @@ textarea {
   font-weight: 700;
   color: var(--white);
 }
+
+.start-workout-banner.is-complete {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: linear-gradient(155deg, rgba(74, 222, 128, 0.08) 0%, #0e0e12 100%);
+}
+
+.live-done-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.2);
+  color: #4ade80;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.primary-workout-cta.done {
+  background: #16a34a;
+  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.34);
+}

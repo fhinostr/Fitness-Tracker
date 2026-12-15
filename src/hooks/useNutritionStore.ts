@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FOOD_DATABASE } from '../data/foodDatabase';
 import {
   ActivityLevel,
@@ -131,14 +131,17 @@ function loadState(accountId: string | null): NutritionStoreState {
 
 export function useNutritionStore(activeAccount: UserAccount | null) {
   const accountId = activeAccount?.id ?? null;
+  const loadedAccountIdRef = useRef<string | null>(accountId);
   const [state, setState] = useState<NutritionStoreState>(() => loadState(accountId));
 
   useEffect(() => {
+    loadedAccountIdRef.current = accountId;
     setState(loadState(accountId));
   }, [accountId]);
 
   useEffect(() => {
     if (!accountId) return;
+    if (loadedAccountIdRef.current !== accountId) return;
     try {
       localStorage.setItem(`${STORAGE_PREFIX}${accountId}`, JSON.stringify(state));
     } catch {

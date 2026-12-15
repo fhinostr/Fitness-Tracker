@@ -105,6 +105,7 @@ export interface GamificationSummary {
     xpReward: number;
   };
   heatmapCells: HeatmapDayCell[];
+  workoutLoggedDates: string[];
   achievements: AchievementBadge[];
   unlockedAchievementsCount: number;
 }
@@ -255,29 +256,58 @@ export function computeGamificationSummary(opts: {
   baseXp += passedProgressionWeeks * 200;
 
   // Compute Current Streak & Best Streak across chronological program days up to Today
+  // Scheduled rest days do not break a workout streak.
   let bestStreakDays = 0;
   let running = 0;
   for (const cell of heatmapCells) {
     if (cell.isComplete) {
       running += 1;
       if (running > bestStreakDays) bestStreakDays = running;
-    } else {
+    } else if (!cell.isRestDay) {
       running = 0;
     }
   }
 
-  // Current active streak: consecutive completed days ending at Today (or yesterday if Today isn't finished yet!)
+  // Current active streak: consecutive non-rest completed days ending at Today (or yesterday if Today isn't finished yet)
   const todayIdx = heatmapCells.findIndex((c) => c.isToday);
   let currentStreakDays = 0;
   if (todayIdx >= 0) {
     let cursor = heatmapCells[todayIdx].isComplete ? todayIdx : todayIdx - 1;
-    while (cursor >= 0 && heatmapCells[cursor].isComplete) {
-      currentStreakDays += 1;
-      cursor -= 1;
+    while (cursor >= 0) {
+      const cell = heatmapCells[cursor];
+      if (cell.isComplete) {
+        currentStreakDays += 1;
+        cursor -= 1;
+      } else if (cell.isRestDay) {
+        cursor -= 1;
+      } else {
+        break;
+      }
     }
   } else {
     currentStreakDays = bestStreakDays;
   }
+
+  const loggedDateSet = new Set<string>();
+  for (const cell of heatmapCells) {
+    if (cell.isComplete || cell.completionRatio > 0) {
+      loggedDateSet.add(cell.isoDate);
+    }
+  }
+  Object.values(exercisesState).forEach((ex) => {
+    if (ex.verified_at) loggedDateSet.add(ex.verified_at.slice(0, 10));
+    Object.values(ex.sets ?? {}).forEach((s) => {
+      if (s.completed && s.completed_at) {
+        loggedDateSet.add(s.completed_at.slice(0, 10));
+      }
+    });
+  });
+  Object.values(cardioState).forEach((c) => {
+    if (c.verified && c.verified_at) {
+      loggedDateSet.add(c.verified_at.slice(0, 10));
+    }
+  });
+  const workoutLoggedDates = Array.from(loggedDateSet).sort();
 
   // Phase 1 Bench sessions cleared (Weeks 1..4 primary bench)
   const phase1BenchCleared = [1, 2, 3, 4].filter(
@@ -492,6 +522,7 @@ export function computeGamificationSummary(opts: {
       xpReward: 200,
     },
     heatmapCells,
+    workoutLoggedDates,
     achievements,
     unlockedAchievementsCount: achievements.filter((a) => a.unlocked).length,
   };
