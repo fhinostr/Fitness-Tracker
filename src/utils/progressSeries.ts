@@ -9,56 +9,59 @@ import {
 } from '../types/workout';
 import { getDayCalendarLabel, TodayProgramContext } from './calendar';
 
-export type ProgressMetric = 'sets' | 'calories' | 'reps';
+export type ProgressMetric = 'workouts' | 'calories';
 
 export interface ProgressPoint {
   isoDate: string;
   shortDate: string;
   label: string;
   isRestDay: boolean;
-  dailyValue: number;
+  dailyValue: number; // 1 or 0
   cumulativeValue: number;
   cumulativeGoal: number;
-  movingAvg7: number;
 }
 
 export interface ProgressSeriesResult {
   points: ProgressPoint[];
-  adaptiveGoal: number;
-  cumulativeGoalTotal: number;
   latestDaily: number;
   cumulativeTotal: number;
-  movingAvgLatest: number;
+  cumulativeGoalTotal: number;
   calloutText: string;
-  weeklySessionsDone: number;
-  weeklySessionsTarget: number;
 }
 
-function percentile70(values: number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  if (sorted.length === 1) return sorted[0];
-  const idx = 0.7 * (sorted.length - 1);
-  const lo = Math.floor(idx);
-  const hi = Math.ceil(idx);
-  const frac = idx - lo;
-  return Math.round(sorted[lo] + frac * (sorted[hi] - sorted[lo]));
-}
-
-function getCaloriesForIso(
+function getDayCaloriesAndGoalStatus(
   nutritionState: NutritionStoreState,
   isoDate: string
-): number {
+): { logged: boolean; withinGoal: boolean } {
   const day = nutritionState.logsByDate[isoDate];
-  if (!day) return 0;
+  if (!day) return { logged: false, withinGoal: false };
+
   const meals: MealType[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
-  let total = 0;
+  let foodCalories = 0;
+  let entries = 0;
   meals.forEach((m) => {
     day.meals[m].forEach((e) => {
-      total += e.caloriesPerServing * e.servings;
+      entries += 1;
+      foodCalories += e.caloriesPerServing * e.servings;
     });
   });
-  return Math.round(total);
+
+  if (entries === 0 || foodCalories <= 0) {
+    return { logged: false, withinGoal: false };
+  }
+
+  const manualEx = day.manualExercises.reduce(
+    (s, e) => s + e.caloriesBurned,
+    0
+  );
+  const effectiveGoal =
+    nutritionState.goals.dailyCalories +
+    (nutritionState.goals.addExerciseCalories ? manualEx : 0);
+
+  return {
+    logged: true,
+    withinGoal: Math.round(foodCalories) <= effectiveGoal + 50,
+  };
 }
 
 export function buildProgressSeries(opts: {
@@ -69,7 +72,6 @@ export function buildProgressSeries(opts: {
   exercisesState: Record<string, ExerciseVerification>;
   nutritionState: NutritionStoreState;
   todayContext: TodayProgramContext;
-  selectedWeek: number;
 }): ProgressSeriesResult {
   const {
     metric,
@@ -79,7 +81,6 @@ export function buildProgressSeries(opts: {
     exercisesState,
     nutritionState,
     todayContext,
-    selectedWeek,
   } = opts;
 
   const isBench = protocolId === 'bench_275';
@@ -94,9 +95,6 @@ export function buildProgressSeries(opts: {
     weekdayShort: string;
     isRestDay: boolean;
     value: number;
-    prescribedSets: number;
-    isComplete: boolean;
-    weekNum: number;
   }> = [];
 
   for (let wIdx = 0; wIdx < allWeeks.length; wIdx++) {
@@ -111,41 +109,35 @@ export function buildProgressSeries(opts: {
         effectiveSplit
       );
 
-      let setsCount = 0;
-      let repsCount = 0;
-      let prescribedSets = 0;
-      let verifiedReq = 0;
-      let totalReq = 0;
+      let workoutDone = false;
+      if (!day.is_rest_day) {
+        let verifiedReq = 0;
+        let totalReq = 0;
+        let anySetCompleted = false;
 
-      for (const ex of day.exercises) {
-        if (!ex.is_optional) {
-          totalReq += 1;
-          prescribedSets += ex.sets.length;
-        }
-        const exState = exercisesState[ex.id];
-        if (!ex.is_optional && exState?.verified) verifiedReq += 1;
-
-        for (const s of ex.sets) {
-          const logged = exState?.sets?.[s.set_index];
-          if (logged?.completed) {
-            setsCount += 1;
-            const r = parseInt(logged.actual_reps, 10);
-            if (!Number.isNaN(r) && r > 0) {
-              repsCount += r;
+        for (const ex of day.exercises) {
+          if (!ex.is_optional) totalReq += 1;
+          const exState = exercisesState[ex.id];
+          if (!ex.is_optional && exState?.verified) verifiedReq += 1;
+          for (const s of ex.sets) {
+            if (exState?.sets?.[s.set_index]?.completed) {
+              anySetCompleted = true;
             }
           }
         }
+        workoutDone =
+          totalReq > 0 ? verifiedReq >= totalReq : anySetCompleted;
       }
 
+      const calStatus = getDayCaloriesAndGoalStatus(nutritionState, cal.isoDate);
       const value =
-        metric === 'calories'
-          ? getCaloriesForIso(nutritionState, cal.isoDate)
-          : metric === 'sets'
-          ? setsCount
-          : repsCount;
-
-      const isComplete =
-        totalReq > 0 ? verifiedReq >= totalReq : Boolean(setsCount > 0);
+        metric === 'workouts'
+          ? workoutDone
+            ? 1
+            : 0
+          : calStatus.withinGoal
+          ? 1
+          : 0;
 
       dayRecords.push({
         isoDate: cal.isoDate,
@@ -153,9 +145,6 @@ export function buildProgressSeries(opts: {
         weekdayShort: cal.weekdayShort,
         isRestDay: day.is_rest_day,
         value,
-        prescribedSets,
-        isComplete,
-        weekNum,
       });
     }
   }
@@ -174,51 +163,21 @@ export function buildProgressSeries(opts: {
   );
   const sliced = dayRecords.slice(0, endIdx + 1);
 
-  // Adaptive Goal:
-  // - For calories: user's daily calorie target
-  // - For sets/reps: 70th percentile of prior 9 non-zero sessions (fallback to avg prescribed sets)
-  const nonZeroVals = sliced.filter((r) => r.value > 0).map((r) => r.value);
-  const prior9Source =
-    nonZeroVals.length > 1
-      ? nonZeroVals.slice(Math.max(0, nonZeroVals.length - 10), -1)
-      : nonZeroVals;
-
-  const avgPrescribedSets = Math.max(
-    12,
-    Math.round(
-      sliced
-        .filter((r) => !r.isRestDay && r.prescribedSets > 0)
-        .reduce((s, r, _, arr) => s + r.prescribedSets / arr.length, 0) || 16
-    )
-  );
-
-  const adaptiveGoal =
-    metric === 'calories'
-      ? nutritionState.goals.dailyCalories
-      : prior9Source.length > 0
-      ? percentile70(prior9Source)
-      : metric === 'sets'
-      ? avgPrescribedSets
-      : avgPrescribedSets * 8;
-
-  // Build strictly monotonic cumulative + cumulative goal + 7-day moving average
+  // Strictly monotonic cumulative curve: cumulative[i] = cumulative[i - 1] + daily[i]
+  // Paired with rising Personal Benchmark pace line (0.75 per scheduled training day, or 0.75 per day for calories)
   let runningTotal = 0;
-  let runningGoal = 0;
+  let runningBenchmark = 0;
 
-  const points: ProgressPoint[] = sliced.map((rec, idx) => {
-    runningTotal += Math.max(0, rec.value);
+  const points: ProgressPoint[] = sliced.map((rec) => {
+    runningTotal = runningTotal + Math.max(0, rec.value);
 
-    if (metric === 'calories') {
-      runningGoal += adaptiveGoal;
-    } else if (!rec.isRestDay) {
-      runningGoal += adaptiveGoal;
+    if (metric === 'workouts') {
+      if (!rec.isRestDay) {
+        runningBenchmark += 0.8;
+      }
+    } else {
+      runningBenchmark += 0.75;
     }
-
-    const windowStart = Math.max(0, idx - 6);
-    const windowSlice = sliced.slice(windowStart, idx + 1);
-    const avg7 =
-      windowSlice.reduce((sum, item) => sum + item.value, 0) /
-      Math.max(1, windowSlice.length);
 
     return {
       isoDate: rec.isoDate,
@@ -227,8 +186,7 @@ export function buildProgressSeries(opts: {
       isRestDay: rec.isRestDay,
       dailyValue: rec.value,
       cumulativeValue: runningTotal,
-      cumulativeGoal: runningGoal,
-      movingAvg7: Math.round(avg7),
+      cumulativeGoal: Math.round(runningBenchmark * 10) / 10,
     };
   });
 
@@ -236,84 +194,45 @@ export function buildProgressSeries(opts: {
     dailyValue: 0,
     cumulativeValue: 0,
     cumulativeGoal: 0,
-    movingAvg7: 0,
     isRestDay: false,
   };
 
-  const activeWeekRecords = dayRecords.filter(
-    (d) => d.weekNum === selectedWeek && !d.isRestDay
-  );
-  const weeklySessionsTarget = activeWeekRecords.length;
-  const weeklySessionsDone = activeWeekRecords.filter((d) => d.isComplete).length;
-  const sessionsLeft = Math.max(0, weeklySessionsTarget - weeklySessionsDone);
-
-  // Layman-friendly 1-line callout
-  let calloutText =
-    metric === 'calories'
-      ? 'Log your first meal to track daily calories against your target.'
-      : 'Log your first set to start building your upward sets-hit curve.';
-
-  if (metric === 'calories') {
-    if (nonZeroVals.length > 0) {
-      const latestCal = latestPoint.dailyValue;
-      if (latestCal === 0) {
-        calloutText = `Nice consistency: ${nonZeroVals.length} days logged so far—log today's meals to stay on your ${adaptiveGoal.toLocaleString()} kcal pace.`;
-      } else if (latestCal <= adaptiveGoal + 50) {
-        const diff = adaptiveGoal - latestCal;
-        calloutText = `On target today: ${latestCal.toLocaleString()} kcal logged with ${Math.max(
-          0,
-          diff
-        ).toLocaleString()} kcal remaining under your ${adaptiveGoal.toLocaleString()} kcal goal.`;
-      } else {
-        calloutText = `Logged ${latestCal.toLocaleString()} kcal today—stay consistent tomorrow to keep your 7-day average (${latestPoint.movingAvg7.toLocaleString()} kcal) on pace.`;
-      }
-    }
-  } else if (nonZeroVals.length > 0) {
-    const latestSession = nonZeroVals[nonZeroVals.length - 1];
-    const recentPrior = nonZeroVals.slice(
-      Math.max(0, nonZeroVals.length - 4),
-      -1
-    );
-    const recentAvg =
-      recentPrior.length > 0
-        ? recentPrior.reduce((s, v) => s + v, 0) / recentPrior.length
-        : latestSession;
-
-    const pctDiff =
-      recentAvg > 0
-        ? Math.round(((latestSession - recentAvg) / recentAvg) * 100)
-        : 0;
-
-    if (latestPoint.dailyValue === 0 && runningTotal > 0) {
+  // Dynamic layman-friendly 1-line callout
+  let calloutText = '';
+  if (metric === 'workouts') {
+    if (runningTotal === 0) {
       calloutText =
-        'Nice consistency: you added to your cumulative total and stayed ahead of your usual pace.';
-    } else if (pctDiff >= 4 && sessionsLeft > 0) {
-      calloutText = `You're up ${pctDiff}% compared to your recent workouts—just ${sessionsLeft} more ${
-        sessionsLeft === 1 ? 'session' : 'sessions'
-      } to hit this week's target!`;
-    } else if (pctDiff >= 4 && sessionsLeft === 0) {
-      calloutText = `You're up ${pctDiff}% compared to your recent workouts and hit every session this week!`;
-    } else if (latestSession >= adaptiveGoal && sessionsLeft > 0) {
-      calloutText = `Strong output—you cleared your ${adaptiveGoal}-${
-        metric === 'sets' ? 'set' : 'rep'
-      } target with ${sessionsLeft} ${
-        sessionsLeft === 1 ? 'session' : 'sessions'
-      } left this week.`;
+        'Complete your first workout to start building your cumulative streak.';
+    } else if (latestPoint.isRestDay && latestPoint.dailyValue === 0) {
+      calloutText =
+        'Rest day locked in—your cumulative progress holds steady.';
+    } else if (latestPoint.dailyValue > 0) {
+      calloutText =
+        runningTotal >= Math.round(latestPoint.cumulativeGoal)
+          ? 'Nice consistency: you added to your cumulative total and stayed ahead of your usual pace.'
+          : 'Great session logged—your cumulative workout total stepped up today.';
     } else {
       calloutText =
-        'Nice consistency: you added to your running total and stayed ahead of your usual pace.';
+        'Your cumulative total holds steady—finish today’s workout to step the line up.';
+    }
+  } else {
+    if (runningTotal === 0) {
+      calloutText =
+        'Hit your daily calorie goal to start stepping up your nutrition curve.';
+    } else if (latestPoint.dailyValue > 0) {
+      calloutText =
+        'Nice consistency: you hit your calorie goal today and added to your cumulative total.';
+    } else {
+      calloutText =
+        'Your calorie goal total holds steady—stay within target today to step it up.';
     }
   }
 
   return {
     points,
-    adaptiveGoal,
-    cumulativeGoalTotal: runningGoal,
     latestDaily: latestPoint.dailyValue,
     cumulativeTotal: runningTotal,
-    movingAvgLatest: latestPoint.movingAvg7,
+    cumulativeGoalTotal: Math.round(runningBenchmark),
     calloutText,
-    weeklySessionsDone,
-    weeklySessionsTarget,
   };
 }

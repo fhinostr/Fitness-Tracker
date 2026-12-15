@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   CheckCircle2,
   Dumbbell,
   Flame,
@@ -34,8 +33,6 @@ interface ProgressVisualProps {
   onOpenCalories: () => void;
 }
 
-type ChartViewMode = 'daily' | 'cumulative';
-
 export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   protocolId,
   protocolTrack,
@@ -43,13 +40,11 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   exercisesState,
   nutritionState,
   todayContext,
-  selectedWeek,
   gamification,
   nutritionAdherence,
   onOpenCalories,
 }) => {
-  const [viewMode, setViewMode] = useState<ChartViewMode>('daily');
-  const [metric, setMetric] = useState<ProgressMetric>('sets');
+  const [metric, setMetric] = useState<ProgressMetric>('workouts');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pulseActive, setPulseActive] = useState(false);
 
@@ -63,7 +58,6 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
         exercisesState,
         nutritionState,
         todayContext,
-        selectedWeek,
       }),
     [
       exercisesState,
@@ -71,13 +65,12 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
       nutritionState,
       protocolId,
       protocolTrack,
-      selectedWeek,
       splitVariant,
       todayContext,
     ]
   );
 
-  // Immediate <1s visual feedback pulse whenever a set/workout is logged
+  // Immediate <1s visual feedback pulse whenever cumulative total updates
   const prevTotalRef = useRef<number>(series.cumulativeTotal);
   useEffect(() => {
     if (prevTotalRef.current !== series.cumulativeTotal) {
@@ -88,7 +81,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
     }
   }, [series.cumulativeTotal]);
 
-  const { points, adaptiveGoal, calloutText } = series;
+  const { points, calloutText } = series;
   const width = 620;
   const height = 190;
   const padL = 14;
@@ -98,26 +91,14 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
-  const unitLabel =
-    metric === 'calories' ? 'kcal' : metric === 'sets' ? 'sets' : 'reps';
-
   const maxY = useMemo(() => {
-    if (viewMode === 'cumulative') {
-      return (
-        Math.max(
-          10,
-          ...points.map((p) => Math.max(p.cumulativeValue, p.cumulativeGoal))
-        ) * 1.1
-      );
-    }
     return (
       Math.max(
-        10,
-        adaptiveGoal,
-        ...points.map((p) => Math.max(p.dailyValue, p.movingAvg7))
+        5,
+        ...points.map((p) => Math.max(p.cumulativeValue, p.cumulativeGoal))
       ) * 1.15
     );
-  }, [adaptiveGoal, points, viewMode]);
+  }, [points]);
 
   const getX = (idx: number) => {
     if (points.length <= 1) return padL + innerW / 2;
@@ -132,100 +113,76 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   const primaryPath = useMemo(() => {
     if (points.length === 0) return '';
     return points
-      .map((p, i) => {
-        const val =
-          viewMode === 'cumulative' ? p.cumulativeValue : p.dailyValue;
-        return `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(val).toFixed(1)}`;
-      })
+      .map(
+        (p, i) =>
+          `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.cumulativeValue).toFixed(1)}`
+      )
       .join(' ');
-  }, [points, viewMode, maxY]);
+  }, [points, maxY]);
 
   const cumulativeAreaPath = useMemo(() => {
-    if (points.length === 0 || viewMode !== 'cumulative') return '';
+    if (points.length === 0) return '';
     const baseLine = (padT + innerH).toFixed(1);
     const firstX = getX(0).toFixed(1);
     const lastX = getX(points.length - 1).toFixed(1);
     return `${primaryPath} L ${lastX} ${baseLine} L ${firstX} ${baseLine} Z`;
-  }, [points.length, primaryPath, viewMode, innerH]);
+  }, [points.length, primaryPath, innerH]);
 
   const cumulativeGoalPath = useMemo(() => {
-    if (points.length === 0 || viewMode !== 'cumulative') return '';
+    if (points.length === 0) return '';
     return points
       .map(
         (p, i) =>
           `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.cumulativeGoal).toFixed(1)}`
       )
       .join(' ');
-  }, [points, viewMode, maxY]);
-
-  const movingAvgPath = useMemo(() => {
-    if (points.length === 0 || viewMode !== 'daily') return '';
-    return points
-      .map(
-        (p, i) =>
-          `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.movingAvg7).toFixed(1)}`
-      )
-      .join(' ');
-  }, [points, viewMode, maxY]);
+  }, [points, maxY]);
 
   const activeIdx =
     hoveredIdx !== null && hoveredIdx < points.length
       ? hoveredIdx
       : points.length - 1;
   const activePoint = points[activeIdx];
-  const goalY = getY(adaptiveGoal);
 
   return (
-    <section className={`dash-card progress-visual-card ${pulseActive ? 'pv-pulse' : ''}`}>
-      {/* Header Controls: View Toggle & Metric Switcher */}
+    <section
+      className={`dash-card progress-visual-card ${pulseActive ? 'pv-pulse' : ''}`}
+    >
+      {/* Header Controls: Cumulative Title + 2 Metric Filter Pills */}
       <div className="pv-header">
-        <div className="pv-view-toggle" role="tablist" aria-label="Progress Chart Mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'daily'}
-            className={`pv-toggle-btn ${viewMode === 'daily' ? 'active' : ''}`}
-            onClick={() => setViewMode('daily')}
-          >
-            <Activity size={13} /> Daily + Goal
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'cumulative'}
-            className={`pv-toggle-btn ${viewMode === 'cumulative' ? 'active' : ''}`}
-            onClick={() => setViewMode('cumulative')}
-          >
-            <TrendingUp size={13} /> Cumulative
-          </button>
+        <div className="pv-title-badge">
+          <TrendingUp size={14} className="text-red" />
+          <span>Cumulative Progress</span>
         </div>
 
-        <div className="pv-metric-pills">
-          {(
-            [
-              { id: 'sets', label: 'Sets Hit' },
-              { id: 'calories', label: 'Calories' },
-              { id: 'reps', label: 'Reps' },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`pv-metric-pill ${metric === m.id ? 'active' : ''}`}
-              onClick={() => setMetric(m.id)}
-            >
-              {m.label}
-            </button>
-          ))}
+        <div className="pv-metric-pills" role="tablist" aria-label="Progress Metric">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={metric === 'workouts'}
+            className={`pv-metric-pill ${metric === 'workouts' ? 'active' : ''}`}
+            onClick={() => setMetric('workouts')}
+          >
+            Workouts Hit
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={metric === 'calories'}
+            className={`pv-metric-pill ${metric === 'calories' ? 'active' : ''}`}
+            onClick={() => setMetric('calories')}
+          >
+            Calories
+          </button>
         </div>
       </div>
 
-      {/* 3. Layman-Friendly 1-Line Progress Callout directly above the chart */}
+      {/* Dynamic 1-Line Encouragement Banner */}
       <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
         {calloutText}
       </div>
 
-      {/* Active Point Readout */}
+      {/* Summary Readout Row */}
       {activePoint && (
         <div className="pv-readout-row">
           <span className="pv-readout-date">
@@ -233,32 +190,13 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             {activePoint.isRestDay && activePoint.dailyValue === 0 ? ' · Rest' : ''}
           </span>
           <div className="pv-readout-vals">
-            {viewMode === 'cumulative' ? (
-              <>
-                <strong>
-                  Running Total: {activePoint.cumulativeValue.toLocaleString()}{' '}
-                  {unitLabel}
-                </strong>
-                <span className="pv-goal-tag">
-                  Goal Pace: {activePoint.cumulativeGoal.toLocaleString()}{' '}
-                  {unitLabel}
-                </span>
-              </>
-            ) : (
-              <>
-                <strong>
-                  {metric === 'calories' ? 'Logged' : 'Session'}:{' '}
-                  {activePoint.dailyValue.toLocaleString()} {unitLabel}
-                </strong>
-                <span className="pv-ma-tag">
-                  7d Avg: {activePoint.movingAvg7.toLocaleString()}
-                </span>
-                <span className="pv-goal-tag">
-                  {metric === 'calories' ? 'Calorie Goal' : 'Benchmark'}:{' '}
-                  {adaptiveGoal.toLocaleString()}
-                </span>
-              </>
-            )}
+            <strong>
+              {metric === 'workouts' ? 'Total Workouts' : 'Goal Days Hit'}:{' '}
+              {activePoint.cumulativeValue}
+            </strong>
+            <span className="pv-goal-tag">
+              Target Pace: {Math.round(activePoint.cumulativeGoal)}
+            </span>
           </div>
         </div>
       )}
@@ -277,7 +215,6 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             </linearGradient>
           </defs>
 
-          {/* Subtle horizontal reference grid */}
           {[0.25, 0.5, 0.75, 1].map((frac) => {
             const y = padT + innerH * (1 - frac);
             return (
@@ -292,11 +229,11 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             );
           })}
 
-          {/* Cumulative Area Fill + Cumulative Goal Pace Line */}
-          {viewMode === 'cumulative' && cumulativeAreaPath && (
+          {cumulativeAreaPath && (
             <path d={cumulativeAreaPath} fill="url(#pvAreaGrad)" className="pv-anim" />
           )}
-          {viewMode === 'cumulative' && cumulativeGoalPath && (
+
+          {cumulativeGoalPath && (
             <path
               d={cumulativeGoalPath}
               fill="none"
@@ -304,37 +241,6 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             />
           )}
 
-          {/* Daily + Goal Mode: Dashed Adaptive Goal Line + 7d Moving Avg */}
-          {viewMode === 'daily' && adaptiveGoal > 0 && (
-            <>
-              <line
-                x1={padL}
-                y1={goalY}
-                x2={width - padR}
-                y2={goalY}
-                className="pv-adaptive-goal-line pv-anim"
-              />
-              <text
-                x={width - padR - 4}
-                y={Math.max(12, goalY - 5)}
-                textAnchor="end"
-                className="pv-goal-label"
-              >
-                {metric === 'calories' ? 'Calorie Goal' : 'Personal Benchmark'} (
-                {adaptiveGoal.toLocaleString()} {unitLabel})
-              </text>
-            </>
-          )}
-
-          {viewMode === 'daily' && movingAvgPath && (
-            <path
-              d={movingAvgPath}
-              fill="none"
-              className="pv-ma-line pv-anim"
-            />
-          )}
-
-          {/* Primary Line */}
           {primaryPath && (
             <path
               d={primaryPath}
@@ -343,12 +249,9 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             />
           )}
 
-          {/* Interactive Data Points */}
           {points.map((p, idx) => {
             const cx = getX(idx);
-            const val =
-              viewMode === 'cumulative' ? p.cumulativeValue : p.dailyValue;
-            const cy = getY(val);
+            const cy = getY(p.cumulativeValue);
             const isLatest = idx === points.length - 1;
             const isActive = idx === activeIdx;
 
@@ -372,7 +275,6 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             );
           })}
 
-          {/* X-axis start / mid / end labels */}
           {points.length > 0 && (
             <>
               <text x={padL} y={height - 6} className="pv-axis-lbl">
@@ -403,35 +305,18 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
 
       {/* Legend */}
       <div className="pv-legend">
-        {viewMode === 'cumulative' ? (
-          <>
-            <span>
-              <i className="pv-leg-dot red" /> Cumulative Total (flat plateaus on rest days)
-            </span>
-            <span>
-              <i className="pv-leg-dash" /> Cumulative Goal Pace
-            </span>
-          </>
-        ) : (
-          <>
-            <span>
-              <i className="pv-leg-dot red" />{' '}
-              {metric === 'calories' ? 'Daily Calories' : 'Daily Session'}
-            </span>
-            <span>
-              <i className="pv-leg-dot blue" /> 7-Day Avg
-            </span>
-            <span>
-              <i className="pv-leg-dash" />{' '}
-              {metric === 'calories'
-                ? 'Daily Calorie Goal'
-                : 'Personal Benchmark'}
-            </span>
-          </>
-        )}
+        <span>
+          <i className="pv-leg-dot red" />{' '}
+          {metric === 'workouts'
+            ? 'Cumulative Workouts (flat on rest days)'
+            : 'Cumulative Calorie Goal Days'}
+        </span>
+        <span>
+          <i className="pv-leg-dash" /> Personal Benchmark Pace
+        </span>
       </div>
 
-      {/* Unified Objective Streaks + Today's Calorie Status */}
+      {/* Unified Streaks + Today's Calorie Status */}
       <div className="hero-stat-strip pv-streaks-strip">
         <div className="hero-stat-box">
           <Dumbbell size={16} className="text-red" />
