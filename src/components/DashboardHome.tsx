@@ -19,6 +19,7 @@ import { getPhaseForWeek } from '../data/programData';
 import { PROTOCOL_OPTIONS } from '../data/protocolsLibrary';
 import {
   DayWorkout,
+  ExerciseVerification,
   ProtocolId,
   ProtocolTrack,
   SplitVariant,
@@ -27,6 +28,7 @@ import {
 import { getDayCalendarLabel, TodayProgramContext } from '../utils/calendar';
 import { AchievementBadge, GamificationSummary } from '../utils/gamification';
 import { NutritionAdherenceSummary } from '../utils/nutritionMetrics';
+import { ProgressVisual } from './ProgressVisual';
 
 interface DashboardHomeProps {
   protocolId: ProtocolId;
@@ -35,6 +37,7 @@ interface DashboardHomeProps {
   selectedWeek: number;
   weekDays: DayWorkout[];
   currentDay: DayWorkout;
+  exercisesState: Record<string, ExerciseVerification>;
   currentDayProgress: {
     totalRequired: number;
     verifiedRequired: number;
@@ -98,6 +101,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   selectedWeek,
   weekDays,
   currentDay,
+  exercisesState,
   currentDayProgress,
   todayContext,
   gamification,
@@ -282,6 +286,16 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           </div>
         </div>
       </section>
+
+      {/* 1B. DUAL-VIEW PROGRESS VISUAL (Cumulative Curve & Daily + 70th Pct Goal) */}
+      <ProgressVisual
+        protocolId={protocolId}
+        protocolTrack={protocolTrack}
+        splitVariant={splitVariant}
+        exercisesState={exercisesState}
+        todayContext={todayContext}
+        selectedWeek={selectedWeek}
+      />
 
       {/* 2. START WORKOUT BANNER (Directly Under Progress Dashboard & Above Current Split) */}
       <section className="dash-card today-workout-callout start-workout-banner">

@@ -4166,3 +4166,239 @@ textarea {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
+
+/* =========================================================================
+   DUAL-VIEW PROGRESS VISUAL COMPONENT
+   ========================================================================= */
+.progress-visual-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.progress-visual-card.pv-pulse {
+  border-color: var(--red-primary);
+  box-shadow: 0 0 22px rgba(239, 35, 60, 0.24);
+}
+
+.pv-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pv-view-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.pv-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pv-toggle-btn.active {
+  background: var(--red-primary);
+  color: var(--white);
+}
+
+.pv-metric-pills {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.pv-metric-pill {
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pv-metric-pill.active {
+  background: var(--white);
+  border-color: var(--white);
+  color: #070708;
+}
+
+.pv-callout-line {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border-left: 3px solid var(--red-primary);
+  background: rgba(239, 35, 60, 0.09);
+  color: var(--white);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.pv-callout-line.flash {
+  background: rgba(239, 35, 60, 0.24);
+  transform: translateY(-1px);
+}
+
+.pv-readout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+.pv-readout-date {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.pv-readout-vals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pv-readout-vals strong {
+  font-family: var(--font-mono);
+  color: var(--white);
+}
+
+.pv-ma-tag {
+  font-family: var(--font-mono);
+  color: #38bdf8;
+}
+
+.pv-goal-tag {
+  font-family: var(--font-mono);
+  color: #4ade80;
+}
+
+.pv-svg-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.pv-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.pv-anim {
+  transition: d 0.35s cubic-bezier(0.22, 1, 0.36, 1), all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pv-grid-line {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+.pv-primary-line {
+  stroke: #ef233c;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.pv-ma-line {
+  stroke: #38bdf8;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.pv-adaptive-goal-line {
+  stroke: #4ade80;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+  opacity: 0.85;
+}
+
+.pv-goal-label {
+  fill: #4ade80;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pv-dot {
+  fill: #ef233c;
+  stroke: #0b0b0e;
+  stroke-width: 1.5;
+  transition: r 0.2s ease, fill 0.2s ease;
+}
+
+.pv-dot.active {
+  fill: #ffffff;
+  stroke: #ef233c;
+  stroke-width: 2;
+}
+
+.pv-dot.pulsing {
+  fill: #ffffff;
+  stroke: #ef233c;
+  stroke-width: 3;
+}
+
+.pv-axis-lbl {
+  fill: rgba(255, 255, 255, 0.45);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.pv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.pv-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pv-leg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.pv-leg-dot.red {
+  background: #ef233c;
+}
+
+.pv-leg-dot.blue {
+  background: #38bdf8;
+}
+
+.pv-leg-dash {
+  width: 12px;
+  height: 0;
+  border-top: 2px dashed #4ade80;
+  display: inline-block;
+}
