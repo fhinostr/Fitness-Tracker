@@ -31,6 +31,7 @@ import { PostWorkoutSummaryModal } from './PostWorkoutSummaryModal';
 interface SingleWorkoutPlayerProps {
   day: DayWorkout;
   allDays: DayWorkout[];
+  workoutStartedAt: number | null;
   weekdayLabel: string;
   exercisesState: Record<string, ExerciseVerification>;
   substitutionsState: Record<string, ExerciseSubstitution>;
@@ -102,6 +103,7 @@ function shortSetLabel(label: string | undefined, idx: number): string {
 export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   day,
   allDays,
+  workoutStartedAt,
   weekdayLabel,
   exercisesState,
   substitutionsState,
@@ -168,9 +170,10 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const isLast = safeIndex === totalSteps - 1;
 
   const openPostWorkoutSummary = () => {
+    const startMs = workoutStartedAt ?? sessionStartRef.current;
     const mins = Math.max(
       1,
-      Math.round((Date.now() - sessionStartRef.current) / 60000)
+      Math.round((Date.now() - startMs) / 60000)
     );
     setSummaryDurationMin(mins);
     setSummaryOpen(true);

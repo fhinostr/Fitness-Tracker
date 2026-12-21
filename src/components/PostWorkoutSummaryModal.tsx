@@ -1,5 +1,13 @@
-import React from 'react';
-import { Award, CheckCircle2, Clock, Dumbbell } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Award,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Dumbbell,
+  ListChecks,
+} from 'lucide-react';
 import {
   DayWorkout,
   ExerciseSubstitution,
@@ -28,6 +36,8 @@ export const PostWorkoutSummaryModal: React.FC<PostWorkoutSummaryModalProps> = (
   onDone,
   onStay,
 }) => {
+  const [showActivity, setShowActivity] = useState(false);
+
   if (!open) return null;
 
   let totalSetsCompleted = 0;
@@ -55,7 +65,7 @@ export const PostWorkoutSummaryModal: React.FC<PostWorkoutSummaryModalProps> = (
         const r = parseInt(logged.actual_reps, 10) || 0;
         const w = parseFloat(logged.actual_weight_lbs) || 0;
         totalRepsCompleted += r;
-        setSummaries.push(w > 0 ? `${w}lb×${r}` : `${r} reps`);
+        setSummaries.push(w > 0 ? `${w}lb × ${r}` : `${r} reps`);
       }
     }
 
@@ -73,19 +83,22 @@ export const PostWorkoutSummaryModal: React.FC<PostWorkoutSummaryModalProps> = (
   return (
     <div className="modal-backdrop" onClick={onStay}>
       <div
-        className="modal-card post-workout-modal"
+        className="modal-card post-workout-modal aesthetic"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pws-hero">
-          <div className="pws-badge">
-            <CheckCircle2 size={22} />
+        {/* Aesthetic Hero */}
+        <div className="pws-hero-centered">
+          <div className="pws-badge-glow">
+            <CheckCircle2 size={28} />
           </div>
-          <div>
-            <span className="eyebrow-red">WORKOUT COMPLETE</span>
-            <h3>{day.title}</h3>
-          </div>
+          <span className="eyebrow-red">SESSION COMPLETE</span>
+          <h3>{day.title}</h3>
+          <p className="pws-subtitle">
+            {exerciseRows.length} exercises logged · Great work today
+          </p>
         </div>
 
+        {/* Clean 3-Stat KPI Grid */}
         <div className="pws-kpi-strip">
           <div className="pws-kpi-box">
             <Clock size={16} className="text-red" />
@@ -110,10 +123,11 @@ export const PostWorkoutSummaryModal: React.FC<PostWorkoutSummaryModalProps> = (
           </div>
         </div>
 
+        {/* PR & Milestone Highlights */}
         {milestones.length > 0 && (
           <div className="pws-section">
             <h4>
-              <Award size={15} /> New Milestones Hit
+              <Award size={15} /> PR &amp; Milestone Highlights
             </h4>
             <div className="pws-milestones">
               {milestones.map((m, idx) => (
@@ -129,23 +143,39 @@ export const PostWorkoutSummaryModal: React.FC<PostWorkoutSummaryModalProps> = (
           </div>
         )}
 
-        <div className="pws-section">
-          <h4>Exercises Logged ({exerciseRows.length})</h4>
-          <div className="pws-ex-list">
-            {exerciseRows.map((row) => (
-              <div key={row.id} className="pws-ex-row">
-                <div className="pws-ex-head">
-                  <strong>{row.name}</strong>
-                  <span>
-                    {row.setsDone}/{row.targetSets} sets
-                  </span>
+        {/* Collapsible "See Activity" Toggle for Exercise Logs */}
+        <div className="pws-activity-wrap">
+          <button
+            type="button"
+            className="pws-see-activity-btn"
+            onClick={() => setShowActivity((v) => !v)}
+          >
+            <span className="pws-see-act-left">
+              <ListChecks size={15} />
+              <span>See Activity ({exerciseRows.length} exercises)</span>
+            </span>
+            {showActivity ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+
+          {showActivity && (
+            <div className="pws-ex-list">
+              {exerciseRows.map((row) => (
+                <div key={row.id} className="pws-ex-row">
+                  <div className="pws-ex-head">
+                    <strong>{row.name}</strong>
+                    <span>
+                      {row.setsDone}/{row.targetSets} sets
+                    </span>
+                  </div>
+                  {row.setSummaries.length > 0 && (
+                    <div className="pws-ex-sets">
+                      {row.setSummaries.join('  ·  ')}
+                    </div>
+                  )}
                 </div>
-                {row.setSummaries.length > 0 && (
-                  <div className="pws-ex-sets">{row.setSummaries.join(' · ')}</div>
-                )}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="pws-actions">

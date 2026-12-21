@@ -70,6 +70,7 @@ export const App: React.FC = () => {
 
   // Opens directly on the Dashboard!
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [workoutStartedAt, setWorkoutStartedAt] = useState<number | null>(null);
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
   const [soundFxEnabled, setSoundFxEnabled] = useState<boolean>(true);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
@@ -273,7 +274,10 @@ export const App: React.FC = () => {
             nutritionAdherence={nutritionAdherence}
             onSelectWeek={setSelectedWeek}
             onSelectDay={setSelectedDay}
-            onStartWorkout={() => setActiveTab('workout')}
+            onStartWorkout={() => {
+              setWorkoutStartedAt(Date.now());
+              setActiveTab('workout');
+            }}
             onOpenCalories={() => setActiveTab('calories')}
             onOpenCheckIns={() => setCheckInsModalOpen(true)}
           />
@@ -281,6 +285,7 @@ export const App: React.FC = () => {
           <SingleWorkoutPlayer
             day={currentDay}
             allDays={allProgramDays}
+            workoutStartedAt={workoutStartedAt}
             weekdayLabel={currentDayCal.weekdayShort}
             exercisesState={state.exercises}
             substitutionsState={state.substitutions}
@@ -329,7 +334,10 @@ export const App: React.FC = () => {
         <button
           type="button"
           className={`bottom-nav-btn ${activeTab === 'workout' ? 'active' : ''}`}
-          onClick={() => setActiveTab('workout')}
+          onClick={() => {
+            if (!workoutStartedAt) setWorkoutStartedAt(Date.now());
+            setActiveTab('workout');
+          }}
         >
           <Dumbbell size={18} />
           <span>
