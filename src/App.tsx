@@ -18,6 +18,7 @@ import {
 } from './components/PhoneInstallModal';
 import { ReinforcerOverlay } from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
+import { ProgramSettingsModal } from './components/ProgramSettingsModal';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
 import { WeeklyCheckInsModal } from './components/WeeklyCheckInsModal';
 import { getAllWeeksWorkouts, getWeekWorkouts } from './data/programData';
@@ -72,6 +73,7 @@ export const App: React.FC = () => {
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [accountModalOpen, setAccountModalOpen] = useState<boolean>(false);
   const [checkInsModalOpen, setCheckInsModalOpen] = useState<boolean>(false);
+  const [programSettingsOpen, setProgramSettingsOpen] = useState<boolean>(false);
   const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -292,7 +294,6 @@ export const App: React.FC = () => {
             protocolTrack={state.protocolTrack}
             splitVariant={state.splitVariant}
             selectedWeek={state.selectedWeek}
-            weekDays={weekDays}
             currentDay={currentDay}
             exercisesState={state.exercises}
             nutritionState={nutritionStore.state}
@@ -300,14 +301,8 @@ export const App: React.FC = () => {
             todayContext={todayContext}
             gamification={gamification}
             nutritionAdherence={nutritionAdherence}
-            progressionAudit={progressionAudit}
-            getDayProgress={getDayProgress}
-            onSelectProtocol={setProtocolId}
-            onSelectTrack={setProtocolTrack}
-            onSelectSplit={setSplitVariant}
             onSelectWeek={setSelectedWeek}
             onSelectDay={setSelectedDay}
-            onJumpToToday={jumpToToday}
             onStartWorkout={() => setActiveTab('workout')}
             onOpenCalories={() => setActiveTab('calories')}
             onOpenCheckIns={() => setCheckInsModalOpen(true)}
@@ -331,6 +326,7 @@ export const App: React.FC = () => {
             onUpdateCardioField={updateCardioField}
             onStartRestTimer={handleStartTimer}
             onBackToDashboard={() => setActiveTab('dashboard')}
+            onOpenProgramSettings={() => setProgramSettingsOpen(true)}
           />
         ) : (
           <CaloriesTab
@@ -392,6 +388,26 @@ export const App: React.FC = () => {
         accountId={activeAccount?.id ?? 'flavio'}
         currentWeek={state.selectedWeek}
         onClose={() => setCheckInsModalOpen(false)}
+      />
+
+      <ProgramSettingsModal
+        open={programSettingsOpen}
+        onClose={() => setProgramSettingsOpen(false)}
+        protocolId={state.protocolId}
+        protocolTrack={state.protocolTrack}
+        splitVariant={state.splitVariant}
+        selectedWeek={state.selectedWeek}
+        weekDays={weekDays}
+        currentDay={currentDay}
+        todayContext={todayContext}
+        progressionAudit={progressionAudit}
+        getDayProgress={getDayProgress}
+        onSelectProtocol={setProtocolId}
+        onSelectTrack={setProtocolTrack}
+        onSelectSplit={setSplitVariant}
+        onSelectWeek={setSelectedWeek}
+        onSelectDay={setSelectedDay}
+        onJumpToToday={jumpToToday}
       />
     </div>
   );

@@ -7,6 +7,7 @@ import {
   HeartPulse,
   RotateCcw,
   SkipForward,
+  SlidersHorizontal,
   Timer,
   X,
 } from 'lucide-react';
@@ -63,6 +64,7 @@ interface SingleWorkoutPlayerProps {
   ) => void;
   onStartRestTimer: (exerciseName: string, seconds: number) => void;
   onBackToDashboard: () => void;
+  onOpenProgramSettings: () => void;
 }
 
 function formatRecWeight(lbs: number | null, exName: string): string {
@@ -115,6 +117,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   onUpdateCardioField,
   onStartRestTimer,
   onBackToDashboard,
+  onOpenProgramSettings,
 }) => {
   const hasCardio = Boolean(day.cardio);
   const totalSteps = day.exercises.length + (hasCardio ? 1 : 0);
@@ -267,8 +270,19 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
     <div className="player-wrap">
       {/* Compact Session Strip + Stepper Dots */}
       <div className="player-compact-bar">
-        <div className="player-session-tag">
-          W{day.week_number} · {weekdayLabel} · <strong>{day.title}</strong>
+        <div className="player-session-row">
+          <div className="player-session-tag">
+            W{day.week_number} · {weekdayLabel} · <strong>{day.title}</strong>
+          </div>
+          <button
+            type="button"
+            className="player-plan-btn"
+            onClick={onOpenProgramSettings}
+            title="Change Protocol, Split, Week or Day"
+          >
+            <SlidersHorizontal size={12} />
+            <span>Plan</span>
+          </button>
         </div>
 
         <div className="stepper-pills-bar">
