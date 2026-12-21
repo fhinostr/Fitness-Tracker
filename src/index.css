@@ -5191,3 +5191,70 @@ textarea {
   flex-direction: column;
   gap: 12px;
 }
+
+/* =========================================================================
+   FIXED BOTTOM NAVIGATION BAR (OVERVIEW | WORKOUT | NUTRITION)
+   ========================================================================= */
+.main-container {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+.app-shell.mode-workout .main-container {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(11, 11, 14, 0.94);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bottom-nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.bottom-nav-btn.active {
+  background: rgba(239, 35, 60, 0.16);
+  border-color: rgba(239, 35, 60, 0.45);
+  color: var(--white);
+}
+
+.bottom-nav-btn.active svg {
+  color: var(--red-primary);
+}
+
+@media (min-width: 769px) {
+  .bottom-nav {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 520px;
+    bottom: 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 8px 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+}

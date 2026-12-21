@@ -180,38 +180,6 @@ export const App: React.FC = () => {
             </h1>
           </div>
 
-          {/* Straightforward 2-Tab Switcher: Dashboard | Workout */}
-          <nav className="main-tabs" aria-label="Main Navigation">
-            <button
-              type="button"
-              className={`main-tab ${activeTab === 'dashboard' ? 'active' : ''}`}
-              onClick={() => setActiveTab('dashboard')}
-            >
-              <LayoutGrid size={15} />
-              <span>Overview</span>
-            </button>
-            <button
-              type="button"
-              className={`main-tab ${activeTab === 'workout' ? 'active' : ''}`}
-              onClick={() => setActiveTab('workout')}
-            >
-              <Dumbbell size={15} />
-              <span>Workout</span>
-              <span className="tab-badge-count">
-                {currentDayProgress.verifiedRequired}/
-                {currentDayProgress.totalRequired}
-              </span>
-            </button>
-            <button
-              type="button"
-              className={`main-tab ${activeTab === 'calories' ? 'active' : ''}`}
-              onClick={() => setActiveTab('calories')}
-            >
-              <Flame size={15} />
-              <span>Calories</span>
-            </button>
-          </nav>
-
           {/* Minimal Utility Icons */}
           <div className="header-controls">
             <button
@@ -336,6 +304,37 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
+      {/* Fixed Bottom Navigation Bar: Overview | Workout | Nutrition */}
+      <nav className="bottom-nav" aria-label="Main Navigation">
+        <button
+          type="button"
+          className={`bottom-nav-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+          onClick={() => setActiveTab('dashboard')}
+        >
+          <LayoutGrid size={18} />
+          <span>Overview</span>
+        </button>
+        <button
+          type="button"
+          className={`bottom-nav-btn ${activeTab === 'workout' ? 'active' : ''}`}
+          onClick={() => setActiveTab('workout')}
+        >
+          <Dumbbell size={18} />
+          <span>
+            Workout ({currentDayProgress.verifiedRequired}/
+            {currentDayProgress.totalRequired})
+          </span>
+        </button>
+        <button
+          type="button"
+          className={`bottom-nav-btn ${activeTab === 'calories' ? 'active' : ''}`}
+          onClick={() => setActiveTab('calories')}
+        >
+          <Flame size={18} />
+          <span>Nutrition</span>
+        </button>
+      </nav>
 
       <ReinforcerOverlay
         gamification={gamification}
