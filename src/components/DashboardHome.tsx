@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Award,
   Calendar,
+  Camera,
   Crown,
   Dumbbell,
   Flame,
@@ -64,6 +65,7 @@ interface DashboardHomeProps {
   onJumpToToday: () => void;
   onStartWorkout: () => void;
   onOpenCalories: () => void;
+  onOpenCheckIns: () => void;
 }
 
 function renderSmallBadgeIcon(key: AchievementBadge['iconKey']) {
@@ -118,6 +120,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onJumpToToday,
   onStartWorkout,
   onOpenCalories,
+  onOpenCheckIns,
 }) => {
   const isBenchProtocol = protocolId === 'bench_275';
   const activeProtocolMeta =
@@ -485,6 +488,25 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
             );
           })}
         </div>
+      </section>
+
+      {/* 4B. WEEKLY CHECK-INS (PROGRESS PHOTOS & VIDEOS) */}
+      <section
+        className="dash-card checkin-banner-card"
+        onClick={onOpenCheckIns}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="checkin-banner-left">
+          <div className="checkin-banner-icon">
+            <Camera size={18} />
+          </div>
+          <div>
+            <strong>Weekly Progress Check-Ins</strong>
+            <span>Add photos &amp; videos · Side-by-side week comparison</span>
+          </div>
+        </div>
+        <span className="btn-primary-sm">Open Check-Ins</span>
       </section>
 
       {/* 5. OBJECTIVE MILESTONES */}

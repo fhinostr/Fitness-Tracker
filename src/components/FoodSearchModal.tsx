@@ -10,16 +10,23 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { FoodItem, MealType, SavedMeal } from '../types/nutrition';
 import { searchGlobalFoodDatabases } from '../utils/globalFoodSearch';
 import {
-  analyzeMealPhotoWithGemini,
+  analyzeMealPhotoStandalone,
   compressImageToBase64,
   DetectedIngredient,
   estimateMealFromDescription,
   getSavedGeminiApiKey,
   saveGeminiApiKey,
 } from '../utils/mealPhotoAnalyzer';
+import {
+  computeServingMultiplier,
+  getDefaultAmountForUnit,
+  PORTION_UNIT_OPTIONS,
+  PortionUnit,
+} from '../utils/portionUnits';
 
 export type FoodModalTab = 'search' | 'photo' | 'quick' | 'barcode' | 'meals' | 'create';
 
@@ -81,6 +88,7 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   const [category, setCategory] = useState('All');
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [servings, setServings] = useState<string>('1');
+  const [portionUnit, setPortionUnit] = useState<PortionUnit>('serving');
   const [globalResults, setGlobalResults] = useState<FoodItem[]>([]);
   const [globalLoading, setGlobalLoading] = useState(false);
 
@@ -90,6 +98,7 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   const [photoNote, setPhotoNote] = useState('');
   const [photoLoading, setPhotoLoading] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoSource, setPhotoSource] = useState<string | null>(null);
   const [detectedIngredients, setDetectedIngredients] = useState<DetectedIngredient[]>([]);
   const [geminiKey, setGeminiKey] = useState<string>(() => getSavedGeminiApiKey());
   const [showKeyInput, setShowKeyInput] = useState<boolean>(false);
@@ -108,6 +117,7 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   const [cameraActive, setCameraActive] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const zxingControlsRef = useRef<IScannerControls | null>(null);
 
   // Create custom food state
   const [cfName, setCfName] = useState('');
@@ -122,6 +132,14 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   const [cfSodium, setCfSodium] = useState('');
 
   const stopCamera = () => {
+    if (zxingControlsRef.current) {
+      try {
+        zxingControlsRef.current.stop();
+      } catch {
+        // ignore stop errors
+      }
+      zxingControlsRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -199,12 +217,15 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
   if (!open) return null;
 
   const lookupBarcode = async (codeRaw: string) => {
-    const code = codeRaw.trim();
+    const code = codeRaw.replace(/\s+/g, '').trim();
     if (!code) return;
     setUpcStatus(null);
-    const localHit = allFoods.find((f) => f.barcode === code);
+    const localHit = allFoods.find(
+      (f) => f.barcode === code || f.barcode === `0${code}`
+    );
     if (localHit) {
       setSelectedFood(localHit);
+      setPortionUnit('serving');
       setServings('1');
       setTab('search');
       stopCamera();
@@ -213,16 +234,31 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
 
     setUpcLoading(true);
     try {
-      const res = await fetch(
-        `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`
-      );
-      if (!res.ok) throw new Error('Lookup failed');
-      const json = await res.json();
-      if (json.status !== 1 || !json.product) {
+      const candidates = code.length === 12 ? [code, `0${code}`] : [code];
+      let foundProduct: Record<string, unknown> | null = null;
+      for (const candidate of candidates) {
+        const res = await fetch(
+          `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(candidate)}.json`
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json.status === 1 && json.product) {
+            foundProduct = json.product;
+            break;
+          }
+        }
+      }
+
+      if (!foundProduct) {
         setUpcStatus(`No product found for UPC ${code}. Try Quick Add or Create Food.`);
         return;
       }
-      const p = json.product;
+      const p = foundProduct as {
+        product_name?: string;
+        brands?: string;
+        serving_size?: string;
+        nutriments?: Record<string, number | undefined>;
+      };
       const n = p.nutriments ?? {};
       const item = onCreateFood({
         name: p.product_name || `Scanned Item (${code})`,
@@ -244,6 +280,7 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
         category: 'Scanned',
       });
       setSelectedFood(item);
+      setPortionUnit('serving');
       setServings('1');
       setTab('search');
       stopCamera();
@@ -258,60 +295,52 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
 
   const startBarcodeCamera = async () => {
     setUpcStatus(null);
-    const detectorCtor = (
-      window as unknown as {
-        BarcodeDetector?: new (opts?: { formats?: string[] }) => {
-          detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
-        };
-      }
-    ).BarcodeDetector;
-
-    if (!detectorCtor || !navigator.mediaDevices?.getUserMedia) {
+    if (!navigator.mediaDevices?.getUserMedia) {
       setUpcStatus(
-        'Live camera barcode scanning is not supported in this browser. Enter the UPC number manually below.'
+        'Camera access is unavailable in this browser. Enter the UPC number manually below.'
       );
       return;
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
-      streamRef.current = stream;
       setCameraActive(true);
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      }, 50);
+      await new Promise((r) => setTimeout(r, 80));
+      if (!videoRef.current) {
+        setCameraActive(false);
+        return;
+      }
 
-      const detector = new detectorCtor({
-        formats: ['upc_a', 'upc_e', 'ean_13', 'ean_8', 'code_128'],
-      });
-      const scanLoop = async () => {
-        if (!streamRef.current || !videoRef.current) return;
-        try {
-          const codes = await detector.detect(videoRef.current);
-          if (codes.length > 0 && codes[0].rawValue) {
-            setUpcInput(codes[0].rawValue);
-            await lookupBarcode(codes[0].rawValue);
-            return;
+      const reader = new BrowserMultiFormatReader();
+      const controls = await reader.decodeFromConstraints(
+        {
+          video: {
+            facingMode: { ideal: 'environment' },
+          },
+        },
+        videoRef.current,
+        (result) => {
+          if (result) {
+            const text = result.getText();
+            if (text) {
+              setUpcInput(text);
+              stopCamera();
+              lookupBarcode(text);
+            }
           }
-        } catch {
-          // ignore frame detection errors
         }
-        if (streamRef.current) {
-          requestAnimationFrame(scanLoop);
-        }
-      };
-      requestAnimationFrame(scanLoop);
+      );
+      zxingControlsRef.current = controls;
     } catch {
-      setUpcStatus('Camera permission denied. Enter the UPC code manually below.');
+      setCameraActive(false);
+      setUpcStatus(
+        'Could not start camera (check camera permission). You can still type or paste the UPC code below.'
+      );
     }
   };
 
-  const servingMult = Math.max(0.1, Number(servings) || 1);
+  const servingMult = selectedFood
+    ? computeServingMultiplier(Number(servings) || 1, portionUnit, selectedFood.servingLabel)
+    : Math.max(0.1, Number(servings) || 1);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -399,6 +428,7 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
                   const file = e.target.files?.[0];
                   if (!file) return;
                   setPhotoError(null);
+                  setPhotoSource(null);
                   try {
                     const compressed = await compressImageToBase64(file);
                     setPhotoPreview(compressed.previewUrl);
@@ -406,24 +436,24 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
                       base64: compressed.base64,
                       mimeType: compressed.mimeType,
                     });
-                    if (geminiKey.trim()) {
-                      setPhotoLoading(true);
-                      try {
-                        const items = await analyzeMealPhotoWithGemini(
-                          compressed.base64,
-                          compressed.mimeType,
-                          geminiKey
-                        );
-                        setDetectedIngredients(items);
-                      } catch (err) {
-                        setPhotoError(
-                          err instanceof Error
-                            ? err.message
-                            : 'Could not analyze photo.'
-                        );
-                      } finally {
-                        setPhotoLoading(false);
-                      }
+                    setPhotoLoading(true);
+                    try {
+                      const res = await analyzeMealPhotoStandalone(
+                        compressed.previewUrl,
+                        geminiKey,
+                        compressed.base64,
+                        compressed.mimeType
+                      );
+                      setDetectedIngredients(res.ingredients);
+                      setPhotoSource(res.source);
+                    } catch (err) {
+                      setPhotoError(
+                        err instanceof Error
+                          ? err.message
+                          : 'Could not analyze photo.'
+                      );
+                    } finally {
+                      setPhotoLoading(false);
                     }
                   } catch {
                     setPhotoError('Could not load selected image.');
@@ -473,21 +503,24 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
                       saveGeminiApiKey(e.target.value);
                     }}
                   />
-                  {photoBase64 && geminiKey.trim() && (
+                  {photoBase64 && (
                     <button
                       type="button"
                       className="btn-primary-sm"
                       disabled={photoLoading}
                       onClick={async () => {
+                        if (!photoPreview) return;
                         setPhotoError(null);
                         setPhotoLoading(true);
                         try {
-                          const items = await analyzeMealPhotoWithGemini(
+                          const res = await analyzeMealPhotoStandalone(
+                            photoPreview,
+                            geminiKey,
                             photoBase64.base64,
-                            photoBase64.mimeType,
-                            geminiKey
+                            photoBase64.mimeType
                           );
-                          setDetectedIngredients(items);
+                          setDetectedIngredients(res.ingredients);
+                          setPhotoSource(res.source);
                         } catch (err) {
                           setPhotoError(
                             err instanceof Error
@@ -499,7 +532,7 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
                         }
                       }}
                     >
-                      {photoLoading ? 'Scanning...' : 'Scan Photo'}
+                      {photoLoading ? 'Scanning...' : 'Re-Scan'}
                     </button>
                   )}
                 </div>
@@ -542,6 +575,12 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
 
             {photoError && (
               <div className="account-error-banner">{photoError}</div>
+            )}
+
+            {photoSource && detectedIngredients.length > 0 && (
+              <div className="photo-source-badge">
+                <Sparkles size={12} /> Detected via {photoSource} · Adjust portions below
+              </div>
             )}
 
             {detectedIngredients.length > 0 && (
@@ -711,24 +750,54 @@ export const FoodSearchModal: React.FC<FoodSearchModalProps> = ({
 
                 <div className="serving-picker-row">
                   <label>
-                    <span>Servings</span>
+                    <span>Amount</span>
                     <input
                       type="number"
-                      step="0.25"
-                      min="0.1"
+                      step="any"
+                      min="0.05"
                       value={servings}
                       onChange={(e) => setServings(e.target.value)}
                     />
                   </label>
+                  <label className="portion-unit-label">
+                    <span>Unit</span>
+                    <select
+                      value={portionUnit}
+                      onChange={(e) => {
+                        const nextUnit = e.target.value as PortionUnit;
+                        setPortionUnit(nextUnit);
+                        setServings(
+                          getDefaultAmountForUnit(
+                            nextUnit,
+                            selectedFood.servingLabel
+                          )
+                        );
+                      }}
+                    >
+                      {PORTION_UNIT_OPTIONS.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <div className="serving-presets">
-                    {['0.5', '1', '1.5', '2'].map((preset) => (
+                    {(portionUnit === 'serving'
+                      ? ['0.5', '1', '1.5', '2']
+                      : portionUnit === 'g'
+                      ? ['50', '100', '150', '200']
+                      : portionUnit === 'oz'
+                      ? ['2', '4', '6', '8']
+                      : ['0.5', '1', '1.5', '2']
+                    ).map((preset) => (
                       <button
                         key={preset}
                         type="button"
                         className={`serving-preset-btn ${servings === preset ? 'active' : ''}`}
                         onClick={() => setServings(preset)}
                       >
-                        {preset}x
+                        {preset}
+                        {portionUnit === 'serving' ? 'x' : portionUnit}
                       </button>
                     ))}
                   </div>

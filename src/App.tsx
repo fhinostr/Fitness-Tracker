@@ -19,6 +19,7 @@ import {
 import { ReinforcerOverlay } from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
+import { WeeklyCheckInsModal } from './components/WeeklyCheckInsModal';
 import { getAllWeeksWorkouts, getWeekWorkouts } from './data/programData';
 import { getLibraryProtocolWeek } from './data/protocolsLibrary';
 import { useAuthStore } from './hooks/useAuthStore';
@@ -70,6 +71,7 @@ export const App: React.FC = () => {
   const [soundFxEnabled, setSoundFxEnabled] = useState<boolean>(true);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [accountModalOpen, setAccountModalOpen] = useState<boolean>(false);
+  const [checkInsModalOpen, setCheckInsModalOpen] = useState<boolean>(false);
   const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(false);
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -308,6 +310,7 @@ export const App: React.FC = () => {
             onJumpToToday={jumpToToday}
             onStartWorkout={() => setActiveTab('workout')}
             onOpenCalories={() => setActiveTab('calories')}
+            onOpenCheckIns={() => setCheckInsModalOpen(true)}
           />
         ) : activeTab === 'workout' ? (
           <SingleWorkoutPlayer
@@ -382,6 +385,13 @@ export const App: React.FC = () => {
           setActiveTab('dashboard');
         }}
         onDeleteAccount={deleteAccount}
+      />
+
+      <WeeklyCheckInsModal
+        open={checkInsModalOpen}
+        accountId={activeAccount?.id ?? 'flavio'}
+        currentWeek={state.selectedWeek}
+        onClose={() => setCheckInsModalOpen(false)}
       />
     </div>
   );
