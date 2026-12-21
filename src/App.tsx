@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Smartphone,
   Timer,
+  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import { ReinforcerOverlay } from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import { ProgramSettingsModal } from './components/ProgramSettingsModal';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
+import { SocialTab } from './components/SocialTab';
 import { WeeklyCheckInsModal } from './components/WeeklyCheckInsModal';
 import { getAllWeeksWorkouts, getWeekWorkouts } from './data/programData';
 import { getLibraryProtocolWeek } from './data/protocolsLibrary';
@@ -30,7 +32,7 @@ import { getDayCalendarLabel } from './utils/calendar';
 import { computeGamificationSummary } from './utils/gamification';
 import { computeNutritionAdherence } from './utils/nutritionMetrics';
 
-type ActiveTab = 'dashboard' | 'workout' | 'calories';
+type ActiveTab = 'dashboard' | 'workout' | 'calories' | 'social';
 
 export const App: React.FC = () => {
   const {
@@ -296,16 +298,25 @@ export const App: React.FC = () => {
             onBackToDashboard={() => setActiveTab('dashboard')}
             onOpenProgramSettings={() => setProgramSettingsOpen(true)}
           />
-        ) : (
+        ) : activeTab === 'calories' ? (
           <CaloriesTab
             nutritionStore={nutritionStore}
             syncedWorkoutCaloriesToday={syncedWorkoutCaloriesToday}
             syncedWorkoutSummary={syncedWorkoutSummary}
           />
+        ) : (
+          <SocialTab
+            activeAccount={activeAccount}
+            todayWorkoutTitle={currentDay.title}
+            workoutStreakDays={gamification.currentStreakDays}
+            loggingStreakDays={nutritionAdherence.loggingStreakDays}
+            todayCalories={nutritionAdherence.today.foodCalories}
+            calorieGoal={nutritionAdherence.today.effectiveGoal}
+          />
         )}
       </main>
 
-      {/* Fixed Bottom Navigation Bar: Overview | Workout | Nutrition */}
+      {/* Fixed Bottom Navigation Bar: Overview | Workout | Nutrition | Social */}
       <nav className="bottom-nav" aria-label="Main Navigation">
         <button
           type="button"
@@ -333,6 +344,14 @@ export const App: React.FC = () => {
         >
           <Flame size={18} />
           <span>Nutrition</span>
+        </button>
+        <button
+          type="button"
+          className={`bottom-nav-btn ${activeTab === 'social' ? 'active' : ''}`}
+          onClick={() => setActiveTab('social')}
+        >
+          <Users size={18} />
+          <span>Social</span>
         </button>
       </nav>
 
