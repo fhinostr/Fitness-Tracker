@@ -5083,3 +5083,33 @@ textarea {
   stroke: #ef233c;
   stroke-width: 1.8;
 }
+
+.pv-stacked-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pv-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pv-block-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.pv-stack-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 2px 0;
+}

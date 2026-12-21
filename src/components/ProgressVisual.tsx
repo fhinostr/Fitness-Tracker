@@ -18,6 +18,7 @@ import { NutritionAdherenceSummary } from '../utils/nutritionMetrics';
 import {
   buildProgressSeries,
   ProgressMetric,
+  ProgressSeriesResult,
   ProgressTimeframe,
 } from '../utils/progressSeries';
 
@@ -34,77 +35,42 @@ interface ProgressVisualProps {
   onOpenCalories: () => void;
 }
 
-export const ProgressVisual: React.FC<ProgressVisualProps> = ({
-  protocolId,
-  protocolTrack,
-  splitVariant,
-  exercisesState,
-  nutritionState,
-  todayContext,
-  selectedWeek,
-  gamification,
-  nutritionAdherence,
-  onOpenCalories,
+interface CumulativeChartBlockProps {
+  metric: ProgressMetric;
+  title: string;
+  timeframe: ProgressTimeframe;
+  series: ProgressSeriesResult;
+  pulseActive: boolean;
+  onHeaderClick?: () => void;
+}
+
+const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
+  metric,
+  title,
+  timeframe,
+  series,
+  pulseActive,
+  onHeaderClick,
 }) => {
-  const [metric, setMetric] = useState<ProgressMetric>('workouts');
-  const [timeframe, setTimeframe] = useState<ProgressTimeframe>('week');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const [pulseActive, setPulseActive] = useState(false);
-
-  const series = useMemo(
-    () =>
-      buildProgressSeries({
-        metric,
-        timeframe,
-        protocolId,
-        protocolTrack,
-        splitVariant,
-        exercisesState,
-        nutritionState,
-        todayContext,
-        selectedWeek,
-      }),
-    [
-      exercisesState,
-      metric,
-      nutritionState,
-      protocolId,
-      protocolTrack,
-      selectedWeek,
-      splitVariant,
-      timeframe,
-      todayContext,
-    ]
-  );
-
-  // Immediate <1s visual feedback pulse whenever cumulative total updates
-  const prevTotalRef = useRef<number>(series.cumulativeTotal);
-  useEffect(() => {
-    if (prevTotalRef.current !== series.cumulativeTotal) {
-      prevTotalRef.current = series.cumulativeTotal;
-      setPulseActive(true);
-      const t = window.setTimeout(() => setPulseActive(false), 850);
-      return () => window.clearTimeout(t);
-    }
-  }, [series.cumulativeTotal]);
-
   const { points, goalTarget, calloutText } = series;
+
+  useEffect(() => {
+    setHoveredIdx(null);
+  }, [timeframe]);
+
   const width = 620;
-  const height = 196;
+  const height = 176;
   const padL = 22;
   const padR = 22;
-  const padT = 20;
-  const padB = 28;
+  const padT = 18;
+  const padB = 26;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
   const maxY = useMemo(() => {
     return (
-      Math.max(
-        4,
-        goalTarget,
-        ...points.map((p) => p.cumulativeValue)
-      ) * 1.16
+      Math.max(4, goalTarget, ...points.map((p) => p.cumulativeValue)) * 1.16
     );
   }, [goalTarget, points]);
 
@@ -137,6 +103,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   }, [points.length, primaryPath, innerH]);
 
   const goalY = getY(goalTarget);
+  const gradId = `pvAreaGrad_${metric}`;
 
   const activeIdx =
     hoveredIdx !== null && hoveredIdx < points.length
@@ -145,75 +112,22 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   const activePoint = points[activeIdx];
 
   return (
-    <section
-      className={`dash-card progress-visual-card ${pulseActive ? 'pv-pulse' : ''}`}
-    >
-      {/* Header Controls: Timeframe (Week default | Month | Year) + Metric Pills */}
-      <div className="pv-header">
-        <div className="pv-left-controls">
-          <div className="pv-title-badge">
-            <TrendingUp size={14} className="text-red" />
-            <span>Progress</span>
-          </div>
-          <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
-            {(
-              [
-                { id: 'week', label: 'Week' },
-                { id: 'month', label: 'Month' },
-                { id: 'year', label: 'Year' },
-              ] as const
-            ).map((tf) => (
-              <button
-                key={tf.id}
-                type="button"
-                role="tab"
-                aria-selected={timeframe === tf.id}
-                className={`pv-toggle-btn ${timeframe === tf.id ? 'active' : ''}`}
-                onClick={() => {
-                  setTimeframe(tf.id);
-                  setHoveredIdx(null);
-                }}
-              >
-                {tf.label}
-              </button>
-            ))}
-          </div>
+    <div className="pv-stacked-block">
+      <div className="pv-block-head">
+        <div
+          className="pv-block-title"
+          onClick={onHeaderClick}
+          style={onHeaderClick ? { cursor: 'pointer' } : undefined}
+        >
+          {metric === 'workouts' ? (
+            <Dumbbell size={14} className="text-red" />
+          ) : (
+            <Flame size={14} className="text-red" />
+          )}
+          <span>{title}</span>
         </div>
 
-        <div className="pv-metric-pills" role="tablist" aria-label="Progress Metric">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={metric === 'workouts'}
-            className={`pv-metric-pill ${metric === 'workouts' ? 'active' : ''}`}
-            onClick={() => setMetric('workouts')}
-          >
-            Workouts Hit
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={metric === 'calories'}
-            className={`pv-metric-pill ${metric === 'calories' ? 'active' : ''}`}
-            onClick={() => setMetric('calories')}
-          >
-            Calories
-          </button>
-        </div>
-      </div>
-
-      {/* Dynamic Layman-Friendly 1-Line Encouragement Banner */}
-      <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
-        {calloutText}
-      </div>
-
-      {/* Summary Readout Row */}
-      {activePoint && (
-        <div className="pv-readout-row">
-          <span className="pv-readout-date">
-            {activePoint.label}
-            {activePoint.isRestDay && activePoint.dailyValue === 0 ? ' · Rest' : ''}
-          </span>
+        {activePoint && (
           <div className="pv-readout-vals">
             <strong>
               {metric === 'workouts' ? 'Total Workouts' : 'Goal Days Hit'}:{' '}
@@ -223,10 +137,13 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
               {timeframe === 'week' ? 'Weekly Goal' : 'Goal'}: {goalTarget}
             </span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Responsive SVG Chart */}
+      <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
+        {calloutText}
+      </div>
+
       <div className="pv-svg-wrap">
         <svg
           viewBox={`0 0 ${width} ${height}`}
@@ -234,7 +151,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
           onMouseLeave={() => setHoveredIdx(null)}
         >
           <defs>
-            <linearGradient id="pvAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ef233c" stopOpacity="0.34" />
               <stop offset="100%" stopColor="#ef233c" stopOpacity="0.02" />
             </linearGradient>
@@ -255,10 +172,9 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
           })}
 
           {cumulativeAreaPath && (
-            <path d={cumulativeAreaPath} fill="url(#pvAreaGrad)" className="pv-anim" />
+            <path d={cumulativeAreaPath} fill={`url(#${gradId})`} className="pv-anim" />
           )}
 
-          {/* Plan Goal Line */}
           {goalTarget > 0 && (
             <>
               <line
@@ -292,7 +208,6 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             />
           )}
 
-          {/* Clear, High-Contrast Data Points */}
           {points.map((p, idx) => {
             const cx = getX(idx);
             const cy = getY(p.cumulativeValue);
@@ -322,7 +237,6 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             );
           })}
 
-          {/* X-axis Labels (all 7 days in Week view, or evenly spaced in Month/Year) */}
           {points.length > 0 &&
             points.map((p, idx) => {
               const showLabel =
@@ -352,22 +266,140 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             })}
         </svg>
       </div>
+    </div>
+  );
+};
 
-      {/* Legend */}
-      <div className="pv-legend">
-        <span>
-          <i className="pv-leg-dot red" />{' '}
-          {metric === 'workouts'
-            ? 'Workouts Completed'
-            : 'Calorie Goal Days Hit'}
-        </span>
-        <span>
-          <i className="pv-leg-dash" />{' '}
-          {timeframe === 'week'
-            ? `Weekly Plan Goal (${goalTarget})`
-            : `${timeframe === 'month' ? '30-Day' : 'Yearly'} Goal (${goalTarget})`}
-        </span>
+export const ProgressVisual: React.FC<ProgressVisualProps> = ({
+  protocolId,
+  protocolTrack,
+  splitVariant,
+  exercisesState,
+  nutritionState,
+  todayContext,
+  selectedWeek,
+  gamification,
+  nutritionAdherence,
+  onOpenCalories,
+}) => {
+  const [timeframe, setTimeframe] = useState<ProgressTimeframe>('week');
+  const [pulseActive, setPulseActive] = useState(false);
+
+  const workoutsSeries = useMemo(
+    () =>
+      buildProgressSeries({
+        metric: 'workouts',
+        timeframe,
+        protocolId,
+        protocolTrack,
+        splitVariant,
+        exercisesState,
+        nutritionState,
+        todayContext,
+        selectedWeek,
+      }),
+    [
+      exercisesState,
+      nutritionState,
+      protocolId,
+      protocolTrack,
+      selectedWeek,
+      splitVariant,
+      timeframe,
+      todayContext,
+    ]
+  );
+
+  const caloriesSeries = useMemo(
+    () =>
+      buildProgressSeries({
+        metric: 'calories',
+        timeframe,
+        protocolId,
+        protocolTrack,
+        splitVariant,
+        exercisesState,
+        nutritionState,
+        todayContext,
+        selectedWeek,
+      }),
+    [
+      exercisesState,
+      nutritionState,
+      protocolId,
+      protocolTrack,
+      selectedWeek,
+      splitVariant,
+      timeframe,
+      todayContext,
+    ]
+  );
+
+  const combinedTotal =
+    workoutsSeries.cumulativeTotal + caloriesSeries.cumulativeTotal;
+  const prevTotalRef = useRef<number>(combinedTotal);
+  useEffect(() => {
+    if (prevTotalRef.current !== combinedTotal) {
+      prevTotalRef.current = combinedTotal;
+      setPulseActive(true);
+      const t = window.setTimeout(() => setPulseActive(false), 850);
+      return () => window.clearTimeout(t);
+    }
+  }, [combinedTotal]);
+
+  return (
+    <section
+      className={`dash-card progress-visual-card ${pulseActive ? 'pv-pulse' : ''}`}
+    >
+      {/* Shared Header: Progress Title + Week / Month / Year Toggle */}
+      <div className="pv-header">
+        <div className="pv-title-badge">
+          <TrendingUp size={14} className="text-red" />
+          <span>Progress</span>
+        </div>
+
+        <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
+          {(
+            [
+              { id: 'week', label: 'Week' },
+              { id: 'month', label: 'Month' },
+              { id: 'year', label: 'Year' },
+            ] as const
+          ).map((tf) => (
+            <button
+              key={tf.id}
+              type="button"
+              role="tab"
+              aria-selected={timeframe === tf.id}
+              className={`pv-toggle-btn ${timeframe === tf.id ? 'active' : ''}`}
+              onClick={() => setTimeframe(tf.id)}
+            >
+              {tf.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Stacked Graph 1: Workouts Hit */}
+      <CumulativeChartBlock
+        metric="workouts"
+        title="Workouts Hit"
+        timeframe={timeframe}
+        series={workoutsSeries}
+        pulseActive={pulseActive}
+      />
+
+      <div className="pv-stack-divider" />
+
+      {/* Stacked Graph 2: Calories */}
+      <CumulativeChartBlock
+        metric="calories"
+        title="Calories Goal Hit"
+        timeframe={timeframe}
+        series={caloriesSeries}
+        pulseActive={pulseActive}
+        onHeaderClick={onOpenCalories}
+      />
 
       {/* Unified Streaks + Today's Calorie Status */}
       <div className="hero-stat-strip pv-streaks-strip">
