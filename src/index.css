@@ -5258,3 +5258,39 @@ textarea {
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
 }
+
+/* Compact Overview spacing so Start Workout banner stays visible above the fold */
+.dashboard-clean {
+  gap: 10px;
+}
+
+.overview-quick-banner {
+  padding: 7px 12px;
+}
+
+.progress-visual-card {
+  gap: 7px;
+  padding: 11px 13px;
+}
+
+.pv-stacked-block {
+  gap: 5px;
+}
+
+.pv-callout-line {
+  padding: 6px 10px;
+  font-size: 0.77rem;
+  line-height: 1.3;
+}
+
+.pv-svg {
+  max-height: 92px;
+}
+
+.pv-streaks-strip {
+  gap: 6px;
+}
+
+.pv-streaks-strip .hero-stat-box {
+  padding: 7px 9px;
+}

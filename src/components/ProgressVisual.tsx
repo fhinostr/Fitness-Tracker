@@ -60,11 +60,11 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
   }, [timeframe]);
 
   const width = 620;
-  const height = 176;
+  const height = 112;
   const padL = 22;
   const padR = 22;
-  const padT = 18;
-  const padB = 26;
+  const padT = 14;
+  const padB = 20;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
