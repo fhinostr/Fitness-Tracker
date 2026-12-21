@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   evaluateWeeklyProgression,
   getPhaseForWeek,
@@ -195,16 +195,40 @@ function loadStateForAccount(
 
 export function useWorkoutStore(activeAccount: UserAccount | null) {
   const activeAccountId = activeAccount?.id ?? null;
-  const loadedAccountIdRef = useRef<string | null>(activeAccountId);
-  const [state, setState] = useState<WorkoutStoreState>(() =>
-    loadStateForAccount(activeAccount)
+  const [store, setStore] = useState<{
+    ownerId: string | null;
+    data: WorkoutStoreState;
+  }>(() => ({
+    ownerId: activeAccountId,
+    data: loadStateForAccount(activeAccount),
+  }));
+  const state = store.data;
+
+  const setState = useCallback(
+    (
+      updater:
+        | WorkoutStoreState
+        | ((prev: WorkoutStoreState) => WorkoutStoreState)
+    ) => {
+      setStore((cur) => ({
+        ownerId: cur.ownerId,
+        data:
+          typeof updater === 'function'
+            ? (updater as (p: WorkoutStoreState) => WorkoutStoreState)(cur.data)
+            : updater,
+      }));
+    },
+    []
   );
+
   const [nowDate, setNowDate] = useState<Date>(() => new Date());
 
   // Reload state whenever the signed-in user switches accounts
   useEffect(() => {
-    loadedAccountIdRef.current = activeAccountId;
-    setState(loadStateForAccount(activeAccount));
+    setStore({
+      ownerId: activeAccountId,
+      data: loadStateForAccount(activeAccount),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeAccountId]);
 
@@ -229,20 +253,20 @@ export function useWorkoutStore(activeAccount: UserAccount | null) {
       });
     }, 60_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [setState]);
 
   useEffect(() => {
     if (!activeAccountId) return;
-    if (loadedAccountIdRef.current !== activeAccountId) return;
+    if (store.ownerId !== activeAccountId) return;
     try {
       localStorage.setItem(
         getAccountStorageKey(activeAccountId),
-        JSON.stringify(state)
+        JSON.stringify(store.data)
       );
     } catch {
       // Ignore quota errors
     }
-  }, [state, activeAccountId]);
+  }, [store, activeAccountId]);
 
   const todayContext = getTodayProgramContext(
     state.programStartDate,

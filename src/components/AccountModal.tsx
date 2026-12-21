@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getAccountStorageKey } from '../hooks/useAuthStore';
 import { PROTOCOL_OPTIONS } from '../data/protocolsLibrary';
 import { ProtocolId, ProtocolTrack, UserAccount } from '../types/workout';
 
@@ -374,13 +375,79 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             )}
 
             <button type="submit" className="btn-primary-full">
-              Create Profile &amp; Start Fresh (Lv.1)
+              Create Profile &amp; Start Training
             </button>
           </form>
         )}
 
         {activeAccount && (
           <div className="account-footer-actions">
+            <div className="account-backup-row">
+              <button
+                type="button"
+                className="mfp-secondary-btn"
+                onClick={() => {
+                  const workoutRaw = localStorage.getItem(
+                    getAccountStorageKey(activeAccount.id)
+                  );
+                  const nutritionRaw = localStorage.getItem(
+                    `bench275_nutrition_v1_${activeAccount.id}`
+                  );
+                  const payload = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    account: activeAccount,
+                    workout: workoutRaw ? JSON.parse(workoutRaw) : null,
+                    nutrition: nutritionRaw ? JSON.parse(nutritionRaw) : null,
+                  };
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                    type: 'application/json',
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${activeAccount.username}-fitness-backup.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                Backup Data
+              </button>
+              <label className="mfp-secondary-btn" style={{ cursor: 'pointer' }}>
+                Restore
+                <input
+                  type="file"
+                  accept="application/json"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      const text = await file.text();
+                      const parsed = JSON.parse(text) as {
+                        workout?: unknown;
+                        nutrition?: unknown;
+                      };
+                      if (parsed.workout) {
+                        localStorage.setItem(
+                          getAccountStorageKey(activeAccount.id),
+                          JSON.stringify(parsed.workout)
+                        );
+                      }
+                      if (parsed.nutrition) {
+                        localStorage.setItem(
+                          `bench275_nutrition_v1_${activeAccount.id}`,
+                          JSON.stringify(parsed.nutrition)
+                        );
+                      }
+                      window.location.reload();
+                    } catch {
+                      setErrorMsg('Invalid backup file.');
+                    }
+                  }}
+                />
+              </label>
+            </div>
             <button
               type="button"
               className="btn-ghost-danger"

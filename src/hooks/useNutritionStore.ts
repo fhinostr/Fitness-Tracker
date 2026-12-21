@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FOOD_DATABASE } from '../data/foodDatabase';
 import {
   ActivityLevel,
@@ -131,23 +131,50 @@ function loadState(accountId: string | null): NutritionStoreState {
 
 export function useNutritionStore(activeAccount: UserAccount | null) {
   const accountId = activeAccount?.id ?? null;
-  const loadedAccountIdRef = useRef<string | null>(accountId);
-  const [state, setState] = useState<NutritionStoreState>(() => loadState(accountId));
+  const [store, setStore] = useState<{
+    ownerId: string | null;
+    data: NutritionStoreState;
+  }>(() => ({
+    ownerId: accountId,
+    data: loadState(accountId),
+  }));
+  const state = store.data;
+
+  const setState = useCallback(
+    (
+      updater:
+        | NutritionStoreState
+        | ((prev: NutritionStoreState) => NutritionStoreState)
+    ) => {
+      setStore((cur) => ({
+        ownerId: cur.ownerId,
+        data:
+          typeof updater === 'function'
+            ? (updater as (p: NutritionStoreState) => NutritionStoreState)(
+                cur.data
+              )
+            : updater,
+      }));
+    },
+    []
+  );
 
   useEffect(() => {
-    loadedAccountIdRef.current = accountId;
-    setState(loadState(accountId));
+    setStore({
+      ownerId: accountId,
+      data: loadState(accountId),
+    });
   }, [accountId]);
 
   useEffect(() => {
     if (!accountId) return;
-    if (loadedAccountIdRef.current !== accountId) return;
+    if (store.ownerId !== accountId) return;
     try {
-      localStorage.setItem(`${STORAGE_PREFIX}${accountId}`, JSON.stringify(state));
+      localStorage.setItem(`${STORAGE_PREFIX}${accountId}`, JSON.stringify(store.data));
     } catch {
       // Ignore storage quota errors
     }
-  }, [accountId, state]);
+  }, [accountId, store]);
 
   const allFoods: FoodItem[] = [...state.customFoods, ...FOOD_DATABASE];
 
