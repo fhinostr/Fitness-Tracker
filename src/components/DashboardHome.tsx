@@ -158,21 +158,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </div>
       </section>
 
-      {/* 1. STACKED PROGRESS GRAPHS + STREAKS */}
-      <ProgressVisual
-        protocolId={protocolId}
-        protocolTrack={protocolTrack}
-        splitVariant={splitVariant}
-        exercisesState={exercisesState}
-        nutritionState={nutritionState}
-        todayContext={todayContext}
-        selectedWeek={selectedWeek}
-        gamification={gamification}
-        nutritionAdherence={nutritionAdherence}
-        onOpenCalories={onOpenCalories}
-      />
-
-      {/* 2. START WORKOUT BANNER */}
+      {/* 1. START WORKOUT BANNER (Right after Current Split banner) */}
       <section
         className={`dash-card today-workout-callout start-workout-banner ${
           currentDayProgress.isDayComplete ? 'is-complete' : ''
@@ -216,6 +202,20 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           </span>
         </button>
       </section>
+
+      {/* 2. STACKED PROGRESS GRAPHS + STREAKS */}
+      <ProgressVisual
+        protocolId={protocolId}
+        protocolTrack={protocolTrack}
+        splitVariant={splitVariant}
+        exercisesState={exercisesState}
+        nutritionState={nutritionState}
+        todayContext={todayContext}
+        selectedWeek={selectedWeek}
+        gamification={gamification}
+        nutritionAdherence={nutritionAdherence}
+        onOpenCalories={onOpenCalories}
+      />
 
       {/* 3. WORKOUT GRID */}
       <section className="dash-card">
