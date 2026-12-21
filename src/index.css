@@ -5055,3 +5055,22 @@ textarea {
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
+
+.pv-left-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pv-dot.stepped {
+  fill: #ef233c;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.pv-dot.flat {
+  fill: #27272f;
+  stroke: #ef233c;
+  stroke-width: 1.8;
+}

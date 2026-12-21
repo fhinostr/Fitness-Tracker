@@ -18,6 +18,7 @@ import { NutritionAdherenceSummary } from '../utils/nutritionMetrics';
 import {
   buildProgressSeries,
   ProgressMetric,
+  ProgressTimeframe,
 } from '../utils/progressSeries';
 
 interface ProgressVisualProps {
@@ -40,11 +41,13 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   exercisesState,
   nutritionState,
   todayContext,
+  selectedWeek,
   gamification,
   nutritionAdherence,
   onOpenCalories,
 }) => {
   const [metric, setMetric] = useState<ProgressMetric>('workouts');
+  const [timeframe, setTimeframe] = useState<ProgressTimeframe>('week');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pulseActive, setPulseActive] = useState(false);
 
@@ -52,12 +55,14 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
     () =>
       buildProgressSeries({
         metric,
+        timeframe,
         protocolId,
         protocolTrack,
         splitVariant,
         exercisesState,
         nutritionState,
         todayContext,
+        selectedWeek,
       }),
     [
       exercisesState,
@@ -65,7 +70,9 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
       nutritionState,
       protocolId,
       protocolTrack,
+      selectedWeek,
       splitVariant,
+      timeframe,
       todayContext,
     ]
   );
@@ -81,24 +88,25 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
     }
   }, [series.cumulativeTotal]);
 
-  const { points, calloutText } = series;
+  const { points, goalTarget, calloutText } = series;
   const width = 620;
-  const height = 190;
-  const padL = 14;
-  const padR = 14;
-  const padT = 18;
-  const padB = 26;
+  const height = 196;
+  const padL = 22;
+  const padR = 22;
+  const padT = 20;
+  const padB = 28;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
   const maxY = useMemo(() => {
     return (
       Math.max(
-        5,
-        ...points.map((p) => Math.max(p.cumulativeValue, p.cumulativeGoal))
-      ) * 1.15
+        4,
+        goalTarget,
+        ...points.map((p) => p.cumulativeValue)
+      ) * 1.16
     );
-  }, [points]);
+  }, [goalTarget, points]);
 
   const getX = (idx: number) => {
     if (points.length <= 1) return padL + innerW / 2;
@@ -128,15 +136,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
     return `${primaryPath} L ${lastX} ${baseLine} L ${firstX} ${baseLine} Z`;
   }, [points.length, primaryPath, innerH]);
 
-  const cumulativeGoalPath = useMemo(() => {
-    if (points.length === 0) return '';
-    return points
-      .map(
-        (p, i) =>
-          `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(p.cumulativeGoal).toFixed(1)}`
-      )
-      .join(' ');
-  }, [points, maxY]);
+  const goalY = getY(goalTarget);
 
   const activeIdx =
     hoveredIdx !== null && hoveredIdx < points.length
@@ -148,11 +148,36 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
     <section
       className={`dash-card progress-visual-card ${pulseActive ? 'pv-pulse' : ''}`}
     >
-      {/* Header Controls: Cumulative Title + 2 Metric Filter Pills */}
+      {/* Header Controls: Timeframe (Week default | Month | Year) + Metric Pills */}
       <div className="pv-header">
-        <div className="pv-title-badge">
-          <TrendingUp size={14} className="text-red" />
-          <span>Cumulative Progress</span>
+        <div className="pv-left-controls">
+          <div className="pv-title-badge">
+            <TrendingUp size={14} className="text-red" />
+            <span>Progress</span>
+          </div>
+          <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
+            {(
+              [
+                { id: 'week', label: 'Week' },
+                { id: 'month', label: 'Month' },
+                { id: 'year', label: 'Year' },
+              ] as const
+            ).map((tf) => (
+              <button
+                key={tf.id}
+                type="button"
+                role="tab"
+                aria-selected={timeframe === tf.id}
+                className={`pv-toggle-btn ${timeframe === tf.id ? 'active' : ''}`}
+                onClick={() => {
+                  setTimeframe(tf.id);
+                  setHoveredIdx(null);
+                }}
+              >
+                {tf.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="pv-metric-pills" role="tablist" aria-label="Progress Metric">
@@ -177,7 +202,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
         </div>
       </div>
 
-      {/* Dynamic 1-Line Encouragement Banner */}
+      {/* Dynamic Layman-Friendly 1-Line Encouragement Banner */}
       <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
         {calloutText}
       </div>
@@ -195,7 +220,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
               {activePoint.cumulativeValue}
             </strong>
             <span className="pv-goal-tag">
-              Target Pace: {Math.round(activePoint.cumulativeGoal)}
+              {timeframe === 'week' ? 'Weekly Goal' : 'Goal'}: {goalTarget}
             </span>
           </div>
         </div>
@@ -233,12 +258,30 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             <path d={cumulativeAreaPath} fill="url(#pvAreaGrad)" className="pv-anim" />
           )}
 
-          {cumulativeGoalPath && (
-            <path
-              d={cumulativeGoalPath}
-              fill="none"
-              className="pv-adaptive-goal-line pv-anim"
-            />
+          {/* Plan Goal Line */}
+          {goalTarget > 0 && (
+            <>
+              <line
+                x1={padL}
+                y1={goalY}
+                x2={width - padR}
+                y2={goalY}
+                className="pv-adaptive-goal-line pv-anim"
+              />
+              <text
+                x={width - padR - 2}
+                y={Math.max(12, goalY - 6)}
+                textAnchor="end"
+                className="pv-goal-label"
+              >
+                Goal: {goalTarget}{' '}
+                {metric === 'workouts'
+                  ? goalTarget === 1
+                    ? 'workout'
+                    : 'workouts'
+                  : 'days'}
+              </text>
+            </>
           )}
 
           {primaryPath && (
@@ -249,11 +292,13 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             />
           )}
 
+          {/* Clear, High-Contrast Data Points */}
           {points.map((p, idx) => {
             const cx = getX(idx);
             const cy = getY(p.cumulativeValue);
             const isLatest = idx === points.length - 1;
             const isActive = idx === activeIdx;
+            const steppedUp = p.dailyValue > 0;
 
             return (
               <g
@@ -262,44 +307,49 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
                 onClick={() => setHoveredIdx(idx)}
                 style={{ cursor: 'pointer' }}
               >
-                <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                <circle cx={cx} cy={cy} r={14} fill="transparent" />
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={isActive ? 5 : isLatest ? 4.2 : 2.5}
-                  className={`pv-dot ${isLatest ? 'latest' : ''} ${
-                    isActive ? 'active' : ''
-                  } ${pulseActive && isLatest ? 'pulsing' : ''}`}
+                  r={isActive ? 6.5 : steppedUp ? 5.5 : 4}
+                  className={`pv-dot ${steppedUp ? 'stepped' : 'flat'} ${
+                    isLatest ? 'latest' : ''
+                  } ${isActive ? 'active' : ''} ${
+                    pulseActive && isLatest ? 'pulsing' : ''
+                  }`}
                 />
               </g>
             );
           })}
 
-          {points.length > 0 && (
-            <>
-              <text x={padL} y={height - 6} className="pv-axis-lbl">
-                {points[0].shortDate}
-              </text>
-              {points.length > 2 && (
+          {/* X-axis Labels (all 7 days in Week view, or evenly spaced in Month/Year) */}
+          {points.length > 0 &&
+            points.map((p, idx) => {
+              const showLabel =
+                timeframe === 'week' ||
+                timeframe === 'year' ||
+                idx === 0 ||
+                idx === Math.floor(points.length / 2) ||
+                idx === points.length - 1;
+              if (!showLabel) return null;
+              return (
                 <text
-                  x={padL + innerW / 2}
+                  key={`lbl-${p.isoDate}`}
+                  x={getX(idx)}
                   y={height - 6}
-                  textAnchor="middle"
+                  textAnchor={
+                    idx === 0
+                      ? 'start'
+                      : idx === points.length - 1
+                      ? 'end'
+                      : 'middle'
+                  }
                   className="pv-axis-lbl"
                 >
-                  {points[Math.floor(points.length / 2)].shortDate}
+                  {p.axisLabel}
                 </text>
-              )}
-              <text
-                x={width - padR}
-                y={height - 6}
-                textAnchor="end"
-                className="pv-axis-lbl"
-              >
-                {points[points.length - 1].shortDate}
-              </text>
-            </>
-          )}
+              );
+            })}
         </svg>
       </div>
 
@@ -308,11 +358,14 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
         <span>
           <i className="pv-leg-dot red" />{' '}
           {metric === 'workouts'
-            ? 'Cumulative Workouts (flat on rest days)'
-            : 'Cumulative Calorie Goal Days'}
+            ? 'Workouts Completed'
+            : 'Calorie Goal Days Hit'}
         </span>
         <span>
-          <i className="pv-leg-dash" /> Personal Benchmark Pace
+          <i className="pv-leg-dash" />{' '}
+          {timeframe === 'week'
+            ? `Weekly Plan Goal (${goalTarget})`
+            : `${timeframe === 'month' ? '30-Day' : 'Yearly'} Goal (${goalTarget})`}
         </span>
       </div>
 
