@@ -457,34 +457,46 @@ export function useWorkoutStore(activeAccount: UserAccount | null) {
   );
 
   // Automatically verify/complete an exercise when the user hits Next / Finish
-  const completeExercise = useCallback((exercise: ExercisePrescription) => {
-    setState((prev) => {
-      const existing = prev.exercises[exercise.id];
-      const sub = prev.substitutions[exercise.id];
-      const now = new Date().toISOString();
+  const completeExercise = useCallback(
+    (
+      exercise: ExercisePrescription,
+      overrides?: Record<number, { weightLbs?: number | null; reps?: number }>
+    ) => {
+      setState((prev) => {
+        const existing = prev.exercises[exercise.id];
+        const sub = prev.substitutions[exercise.id];
+        const now = new Date().toISOString();
 
-      const updatedSets: Record<number, LoggedSetState> = {
-        ...(existing?.sets ?? {}),
-      };
-
-      for (const s of exercise.sets) {
-        const recWeight = computeRecommendedSetLbs(exercise, s.set_index, sub);
-        const cur = updatedSets[s.set_index];
-        updatedSets[s.set_index] = {
-          actual_weight_lbs:
-            cur?.actual_weight_lbs !== undefined && cur.actual_weight_lbs !== ''
-              ? cur.actual_weight_lbs
-              : recWeight != null
-              ? String(recWeight)
-              : '',
-          actual_reps:
-            cur?.actual_reps !== undefined && cur.actual_reps !== ''
-              ? cur.actual_reps
-              : String(s.target_reps_max || s.target_reps_min),
-          completed: true,
-          completed_at: cur?.completed_at ?? now,
+        const updatedSets: Record<number, LoggedSetState> = {
+          ...(existing?.sets ?? {}),
         };
-      }
+
+        for (const s of exercise.sets) {
+          const ov = overrides?.[s.set_index];
+          const recWeight =
+            ov && ov.weightLbs !== undefined
+              ? ov.weightLbs
+              : computeRecommendedSetLbs(exercise, s.set_index, sub);
+          const defaultReps =
+            ov?.reps && ov.reps > 0
+              ? ov.reps
+              : s.target_reps_max || s.target_reps_min;
+          const cur = updatedSets[s.set_index];
+          updatedSets[s.set_index] = {
+            actual_weight_lbs:
+              cur?.actual_weight_lbs !== undefined && cur.actual_weight_lbs !== ''
+                ? cur.actual_weight_lbs
+                : recWeight != null
+                ? String(recWeight)
+                : '',
+            actual_reps:
+              cur?.actual_reps !== undefined && cur.actual_reps !== ''
+                ? cur.actual_reps
+                : String(defaultReps),
+            completed: true,
+            completed_at: cur?.completed_at ?? now,
+          };
+        }
 
       return {
         ...prev,

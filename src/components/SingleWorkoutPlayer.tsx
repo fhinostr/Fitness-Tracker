@@ -48,7 +48,10 @@ interface SingleWorkoutPlayerProps {
     exercise: ExercisePrescription,
     sub: ExerciseSubstitution | null
   ) => void;
-  onCompleteExercise: (exercise: ExercisePrescription) => void;
+  onCompleteExercise: (
+    exercise: ExercisePrescription,
+    overrides?: Record<number, { weightLbs?: number | null; reps?: number }>
+  ) => void;
   onSkipExercise: (exercise: ExercisePrescription) => void;
   onSkipCardio: (cardio: CardioPrescription) => void;
   onUpdateSetField: (
@@ -181,7 +184,26 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
 
   // Hitting NEXT (or FINISH) automatically verifies & saves the exercise!
   const handleNextOrFinishExercise = (exercise: ExercisePrescription) => {
-    onCompleteExercise(exercise);
+    const overrides: Record<number, { weightLbs?: number | null; reps?: number }> = {};
+    if (activeProgression && activeProgression.lastSessionLabel) {
+      for (const s of exercise.sets) {
+        if (!s.is_warmup) {
+          overrides[s.set_index] = {
+            weightLbs: activeProgression.recommendedWeightLbs,
+            reps: activeProgression.recommendedReps,
+          };
+        } else if (
+          activeProgression.recommendedWeightLbs != null &&
+          activeProgression.recommendedWeightLbs > 0
+        ) {
+          overrides[s.set_index] = {
+            weightLbs:
+              Math.round((activeProgression.recommendedWeightLbs * 0.6) / 5) * 5,
+          };
+        }
+      }
+    }
+    onCompleteExercise(exercise, overrides);
     if (isLast) {
       window.setTimeout(() => {
         openPostWorkoutSummary();
@@ -533,10 +555,22 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               <span className="rec-ribbon-lbl">REC LBS</span>
               <div className="rec-ribbon-pills">
                 {activeExercise.sets.map((s) => {
-                  const recLbs = getRecommendedSetWeightLbs(
+                  const staticRec = getRecommendedSetWeightLbs(
                     activeExercise,
                     s.set_index
                   );
+                  const recLbs =
+                    activeProgression?.lastSessionLabel &&
+                    activeProgression.recommendedWeightLbs !== undefined
+                      ? s.is_warmup
+                        ? activeProgression.recommendedWeightLbs &&
+                          activeProgression.recommendedWeightLbs > 0
+                          ? Math.round(
+                              (activeProgression.recommendedWeightLbs * 0.6) / 5
+                            ) * 5
+                          : staticRec
+                        : activeProgression.recommendedWeightLbs
+                      : staticRec;
                   return (
                     <button
                       key={s.set_index}
@@ -579,13 +613,48 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               <div className="sets-rows-stack">
                 {activeExercise.sets.map((setRow) => {
                   const ver = exercisesState[activeExercise.id];
-                  const logged =
-                    ver?.sets?.[setRow.set_index] ??
-                    getDefaultSetState(activeExercise, setRow.set_index);
-                  const recLbs = getRecommendedSetWeightLbs(
+                  const hasSavedSet = Boolean(ver?.sets?.[setRow.set_index]);
+                  const staticRec = getRecommendedSetWeightLbs(
                     activeExercise,
                     setRow.set_index
                   );
+                  const recLbs =
+                    activeProgression?.lastSessionLabel &&
+                    activeProgression.recommendedWeightLbs !== undefined
+                      ? setRow.is_warmup
+                        ? activeProgression.recommendedWeightLbs &&
+                          activeProgression.recommendedWeightLbs > 0
+                          ? Math.round(
+                              (activeProgression.recommendedWeightLbs * 0.6) / 5
+                            ) * 5
+                          : staticRec
+                        : activeProgression.recommendedWeightLbs
+                      : staticRec;
+
+                  const targetRepsStr =
+                    !setRow.is_warmup && activeProgression?.lastSessionLabel
+                      ? String(activeProgression.recommendedReps)
+                      : setRow.target_reps_display;
+
+                  const defaultState = getDefaultSetState(
+                    activeExercise,
+                    setRow.set_index
+                  );
+                  const logged = ver?.sets?.[setRow.set_index] ?? {
+                    ...defaultState,
+                    actual_weight_lbs:
+                      recLbs != null ? String(recLbs) : defaultState.actual_weight_lbs,
+                    actual_reps:
+                      !setRow.is_warmup && activeProgression?.lastSessionLabel
+                        ? String(activeProgression.recommendedReps)
+                        : defaultState.actual_reps,
+                  };
+                  const displayWeight =
+                    hasSavedSet && logged.actual_weight_lbs !== ''
+                      ? logged.actual_weight_lbs
+                      : recLbs != null
+                      ? String(recLbs)
+                      : logged.actual_weight_lbs;
 
                   return (
                     <div
@@ -599,8 +668,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                       </span>
 
                       <span className="set-target-compact">
-                        {formatRecWeight(recLbs, effectiveName)} ×{' '}
-                        {setRow.target_reps_display}
+                        {formatRecWeight(recLbs, effectiveName)} × {targetRepsStr}
                       </span>
 
                       <input
@@ -609,7 +677,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                         step="2.5"
                         placeholder={recLbs != null ? String(recLbs) : 'lbs'}
                         className="set-input-compact"
-                        value={logged.actual_weight_lbs}
+                        value={displayWeight}
                         onChange={(e) =>
                           onUpdateSetField(
                             activeExercise,
