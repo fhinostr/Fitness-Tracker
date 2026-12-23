@@ -6063,3 +6063,45 @@ textarea {
     transform: translateY(0) scale(1);
   }
 }
+
+/* Centered Overview Hero Banner */
+.overview-centered-hero {
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px 16px;
+}
+
+.och-badges {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.och-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+
+.och-meta-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.och-meta-line {
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: #a1a1aa;
+}
+
+.och-cta {
+  margin-top: 4px;
+}
