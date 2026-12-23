@@ -142,6 +142,25 @@ export const SocialTab: React.FC<SocialTabProps> = ({
 
   return (
     <div className="social-shell">
+      {/* Big Bold Hero Banner */}
+      <section className="dash-card tab-hero-banner">
+        <div className="thb-top-row">
+          <div className="oqb-chips">
+            <span className="oqb-pill red">COMMUNITY &amp; BUDDIES</span>
+            <span className="oqb-pill">{connectedCount} Connected</span>
+          </div>
+          <span className="oqb-date">{workoutStreakDays}d Workout Streak</span>
+        </div>
+        <div className="thb-main-row">
+          <div>
+            <h2 className="thb-headline">STAY ACCOUNTABLE</h2>
+            <p className="thb-sub">
+              Share your workout wins, meal inspo &amp; check in with buddies
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Top Sub-Tabs: Feed | Accountability Buddies */}
       <div className="mfp-topbar">
         <div className="mfp-subtabs" role="tablist">

@@ -5712,3 +5712,104 @@ textarea {
   color: var(--text-secondary);
   flex-shrink: 0;
 }
+
+/* =========================================================================
+   BOLD TAB HERO BANNERS & SHOW PROGRESS TOGGLE
+   ========================================================================= */
+.tab-hero-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px;
+  background: linear-gradient(155deg, rgba(239, 35, 60, 0.16) 0%, #0d0d11 70%);
+  border: 1px solid rgba(239, 35, 60, 0.35);
+}
+
+.tab-hero-banner.is-complete {
+  background: linear-gradient(155deg, rgba(74, 222, 128, 0.15) 0%, #0d0d11 70%);
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.thb-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.thb-main-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.thb-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--red-primary);
+  margin-bottom: 2px;
+}
+
+.tab-hero-banner.is-complete .thb-eyebrow {
+  color: #4ade80;
+}
+
+.thb-headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--white);
+}
+
+.thb-sub {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.pv-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.show-progress-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 35, 60, 0.5);
+  background: rgba(239, 35, 60, 0.14);
+  color: var(--white);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.show-progress-btn:hover {
+  background: var(--red-primary);
+}
+
+.pv-feedback-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pv-feedback-summary .pv-callout-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

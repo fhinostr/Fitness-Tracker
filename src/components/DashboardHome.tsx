@@ -146,64 +146,62 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
 
   return (
     <div className="dashboard-clean">
-      {/* 0. QUICK TOP BANNER: CURRENT SPLIT · PHASE · CURRENT DATE */}
-      <section className="dash-card overview-quick-banner">
-        <div className="oqb-chips">
-          <span className="oqb-pill red">{splitText}</span>
-          <span className="oqb-pill">{phaseText}</span>
-        </div>
-        <div className="oqb-date">
-          <Calendar size={13} />
-          <span>{todayContext.formattedFullDate}</span>
-        </div>
-      </section>
-
-      {/* 1. START WORKOUT BANNER (Right after Current Split banner) */}
+      {/* 1. BIG BOLD HERO BANNER: SPLIT · PHASE · DATE + START WORKOUT */}
       <section
-        className={`dash-card today-workout-callout start-workout-banner ${
+        className={`dash-card tab-hero-banner ${
           currentDayProgress.isDayComplete ? 'is-complete' : ''
         }`}
       >
-        <div className="callout-info">
-          <div className="callout-day-line">
-            <span>
-              {isBenchProtocol
-                ? `WEEK ${selectedWeek} · `
-                : `${activeProtocolMeta.shortName.toUpperCase()} · `}
-              {currentCal.weekdayName.toUpperCase()} · {currentCal.shortDate}
-            </span>
+        <div className="thb-top-row">
+          <div className="oqb-chips">
+            <span className="oqb-pill red">{splitText}</span>
+            <span className="oqb-pill">{phaseText}</span>
             {isTodaySelected && <span className="live-today-tag">TODAY</span>}
             {currentDayProgress.isDayComplete && (
               <span className="live-done-tag">LOGGED ✓</span>
             )}
           </div>
-          <h3 className="callout-workout-title">{currentDay.title}</h3>
-          <div className="callout-meta">
-            {currentDayProgress.isDayComplete
-              ? `All ${currentDayProgress.verifiedRequired} exercises & ${currentDayProgress.completedSets} sets logged!`
-              : `${currentDayProgress.verifiedRequired}/${currentDayProgress.totalRequired} exercises · ${currentDayProgress.completedSets}/${currentDayProgress.totalSets} sets done`}
+          <div className="oqb-date">
+            <Calendar size={13} />
+            <span>{todayContext.formattedFullDate}</span>
           </div>
         </div>
 
-        <button
-          type="button"
-          className={`primary-workout-cta ${
-            currentDayProgress.isDayComplete ? 'done' : ''
-          }`}
-          onClick={onStartWorkout}
-        >
-          <Play size={18} fill="currentColor" />
-          <span>
-            {currentDayProgress.isDayComplete
-              ? 'WORKOUT COMPLETE ✓'
-              : currentDayProgress.completedSets > 0
-              ? 'CONTINUE WORKOUT'
-              : 'START WORKOUT'}
-          </span>
-        </button>
+        <div className="thb-main-row">
+          <div>
+            <span className="thb-eyebrow">
+              {isBenchProtocol
+                ? `WEEK ${selectedWeek} · ${currentCal.weekdayName.toUpperCase()}`
+                : `${activeProtocolMeta.shortName.toUpperCase()} · ${currentCal.weekdayName.toUpperCase()}`}
+            </span>
+            <h2 className="thb-headline">{currentDay.title}</h2>
+            <p className="thb-sub">
+              {currentDayProgress.isDayComplete
+                ? `All ${currentDayProgress.verifiedRequired} exercises & ${currentDayProgress.completedSets} sets logged!`
+                : `${currentDayProgress.verifiedRequired}/${currentDayProgress.totalRequired} exercises · ${currentDayProgress.completedSets}/${currentDayProgress.totalSets} sets done`}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className={`primary-workout-cta ${
+              currentDayProgress.isDayComplete ? 'done' : ''
+            }`}
+            onClick={onStartWorkout}
+          >
+            <Play size={18} fill="currentColor" />
+            <span>
+              {currentDayProgress.isDayComplete
+                ? 'WORKOUT COMPLETE ✓'
+                : currentDayProgress.completedSets > 0
+                ? 'CONTINUE WORKOUT'
+                : 'START WORKOUT'}
+            </span>
+          </button>
+        </div>
       </section>
 
-      {/* 2. STACKED PROGRESS GRAPHS + STREAKS */}
+      {/* 2. PROGRESS FEEDBACK & EXPANDABLE GRAPHS */}
       <ProgressVisual
         protocolId={protocolId}
         protocolTrack={protocolTrack}

@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BarChart2,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Dumbbell,
   Flame,
   TrendingUp,
@@ -283,6 +286,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   onOpenCalories,
 }) => {
   const [timeframe, setTimeframe] = useState<ProgressTimeframe>('week');
+  const [showGraphs, setShowGraphs] = useState<boolean>(false);
   const [pulseActive, setPulseActive] = useState(false);
 
   const workoutsSeries = useMemo(
@@ -351,55 +355,86 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
     <section
       className={`dash-card progress-visual-card ${pulseActive ? 'pv-pulse' : ''}`}
     >
-      {/* Shared Header: Progress Title + Week / Month / Year Toggle */}
+      {/* Shared Header: Progress Title + Show Progress Toggle */}
       <div className="pv-header">
         <div className="pv-title-badge">
           <TrendingUp size={14} className="text-red" />
-          <span>Progress</span>
+          <span>Progress &amp; Streaks</span>
         </div>
 
-        <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
-          {(
-            [
-              { id: 'week', label: 'Week' },
-              { id: 'month', label: 'Month' },
-              { id: 'year', label: 'Year' },
-            ] as const
-          ).map((tf) => (
-            <button
-              key={tf.id}
-              type="button"
-              role="tab"
-              aria-selected={timeframe === tf.id}
-              className={`pv-toggle-btn ${timeframe === tf.id ? 'active' : ''}`}
-              onClick={() => setTimeframe(tf.id)}
-            >
-              {tf.label}
-            </button>
-          ))}
+        <div className="pv-header-right">
+          {showGraphs && (
+            <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
+              {(
+                [
+                  { id: 'week', label: 'Week' },
+                  { id: 'month', label: 'Month' },
+                  { id: 'year', label: 'Year' },
+                ] as const
+              ).map((tf) => (
+                <button
+                  key={tf.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={timeframe === tf.id}
+                  className={`pv-toggle-btn ${timeframe === tf.id ? 'active' : ''}`}
+                  onClick={() => setTimeframe(tf.id)}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="show-progress-btn"
+            onClick={() => setShowGraphs((v) => !v)}
+          >
+            <BarChart2 size={14} />
+            <span>{showGraphs ? 'Hide Graphs' : 'Show Progress'}</span>
+            {showGraphs ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
         </div>
       </div>
 
-      {/* Stacked Graph 1: Workouts Hit */}
-      <CumulativeChartBlock
-        metric="workouts"
-        title="Workouts Hit"
-        timeframe={timeframe}
-        series={workoutsSeries}
-        pulseActive={pulseActive}
-      />
+      {/* Feedback Comments Always Visible */}
+      {!showGraphs && (
+        <div className="pv-feedback-summary">
+          <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
+            <Dumbbell size={13} className="text-red" style={{ flexShrink: 0 }} />
+            <span>{workoutsSeries.calloutText}</span>
+          </div>
+          <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
+            <Flame size={13} className="text-red" style={{ flexShrink: 0 }} />
+            <span>{caloriesSeries.calloutText}</span>
+          </div>
+        </div>
+      )}
 
-      <div className="pv-stack-divider" />
+      {/* Expandable Stacked Graphs */}
+      {showGraphs && (
+        <>
+          <CumulativeChartBlock
+            metric="workouts"
+            title="Workouts Hit"
+            timeframe={timeframe}
+            series={workoutsSeries}
+            pulseActive={pulseActive}
+          />
 
-      {/* Stacked Graph 2: Calories */}
-      <CumulativeChartBlock
-        metric="calories"
-        title="Calories Goal Hit"
-        timeframe={timeframe}
-        series={caloriesSeries}
-        pulseActive={pulseActive}
-        onHeaderClick={onOpenCalories}
-      />
+          <div className="pv-stack-divider" />
+
+          <CumulativeChartBlock
+            metric="calories"
+            title="Calories Goal Hit"
+            timeframe={timeframe}
+            series={caloriesSeries}
+            pulseActive={pulseActive}
+            onHeaderClick={onOpenCalories}
+          />
+        </>
+      )}
 
       {/* Unified Streaks + Today's Calorie Status */}
       <div className="hero-stat-strip pv-streaks-strip">

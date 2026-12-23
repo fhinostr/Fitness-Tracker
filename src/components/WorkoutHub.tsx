@@ -84,49 +84,60 @@ export const WorkoutHub: React.FC<WorkoutHubProps> = ({
 
   return (
     <div className="dashboard-clean">
-      {/* 1. TOP BANNER: THAT DAY'S WORKOUT + START / CONTINUE WORKOUT */}
+      {/* 1. BIG BOLD HERO BANNER: THAT DAY'S WORKOUT + START / CONTINUE */}
       <section
-        className={`dash-card today-workout-callout start-workout-banner ${
+        className={`dash-card tab-hero-banner ${
           currentDayProgress.isDayComplete ? 'is-complete' : ''
         }`}
       >
-        <div className="callout-info">
-          <div className="callout-day-line">
-            <span>
+        <div className="thb-top-row">
+          <div className="oqb-chips">
+            <span className="oqb-pill red">
               {isBenchProtocol
-                ? `WEEK ${selectedWeek} · `
-                : `${activeProtocolMeta.shortName.toUpperCase()} · `}
-              {currentCal.weekdayName.toUpperCase()} · {currentCal.shortDate}
+                ? `WEEK ${selectedWeek} · PHASE ${phase.number}`
+                : activeProtocolMeta.shortName.toUpperCase()}
             </span>
             {isTodaySelected && <span className="live-today-tag">TODAY</span>}
             {currentDayProgress.isDayComplete && (
               <span className="live-done-tag">LOGGED ✓</span>
             )}
           </div>
-          <h3 className="callout-workout-title">{currentDay.title}</h3>
-          <div className="callout-meta">
-            {currentDayProgress.isDayComplete
-              ? `All ${currentDayProgress.verifiedRequired} exercises & ${currentDayProgress.completedSets} sets logged!`
-              : `${currentDay.exercises.length} exercises · ${currentDayProgress.completedSets}/${currentDayProgress.totalSets} sets done`}
+          <div className="oqb-date">
+            <Calendar size={13} />
+            <span>
+              {currentCal.weekdayName} · {currentCal.shortDate}
+            </span>
           </div>
         </div>
 
-        <button
-          type="button"
-          className={`primary-workout-cta ${
-            currentDayProgress.isDayComplete ? 'done' : ''
-          }`}
-          onClick={onStartOrContinueWorkout}
-        >
-          <Play size={18} fill="currentColor" />
-          <span>
-            {currentDayProgress.isDayComplete
-              ? 'REVIEW WORKOUT ✓'
-              : isStartedNotFinished
-              ? 'CONTINUE WORKOUT'
-              : 'START WORKOUT'}
-          </span>
-        </button>
+        <div className="thb-main-row">
+          <div>
+            <span className="thb-eyebrow">TODAY&apos;S SESSION</span>
+            <h2 className="thb-headline">{currentDay.title}</h2>
+            <p className="thb-sub">
+              {currentDayProgress.isDayComplete
+                ? `All ${currentDayProgress.verifiedRequired} exercises & ${currentDayProgress.completedSets} sets logged!`
+                : `${currentDay.exercises.length} exercises · ${currentDayProgress.completedSets}/${currentDayProgress.totalSets} sets done`}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className={`primary-workout-cta ${
+              currentDayProgress.isDayComplete ? 'done' : ''
+            }`}
+            onClick={onStartOrContinueWorkout}
+          >
+            <Play size={18} fill="currentColor" />
+            <span>
+              {currentDayProgress.isDayComplete
+                ? 'REVIEW WORKOUT ✓'
+                : isStartedNotFinished
+                ? 'CONTINUE WORKOUT'
+                : 'START WORKOUT'}
+            </span>
+          </button>
+        </div>
       </section>
 
       {/* 2. WORKOUT DATA: PHASE, CURRENT WEEK & SESSION LINEUP */}
