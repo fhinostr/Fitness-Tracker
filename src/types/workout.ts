@@ -149,6 +149,7 @@ export interface WorkoutStoreState {
   theme: 'dark' | 'light';
   exercises: Record<string, ExerciseVerification>;
   substitutions: Record<string, ExerciseSubstitution>;
+  exerciseOrders?: Record<string, string[]>;
   cardio: Record<string, CardioVerification>;
   sessionNotes: Record<string, string>;
 }

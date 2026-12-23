@@ -1898,15 +1898,24 @@ textarea {
 }
 
 .player-compact-bar .stepper-pills-bar {
-  flex: 1;
-  justify-content: flex-end;
-  max-width: 320px;
+  width: 100%;
+  max-width: 100%;
+  justify-content: flex-start;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.player-compact-bar .stepper-pills-bar::-webkit-scrollbar {
+  display: none;
 }
 
 .player-compact-bar .step-dot-pill {
+  flex: 0 0 auto;
   height: 30px;
-  min-width: 30px;
-  max-width: 44px;
+  min-width: 34px;
+  padding: 0 10px;
   font-size: 0.75rem;
 }
 
@@ -6192,4 +6201,271 @@ textarea {
   transform: scale(0.95);
   background: var(--red-soft);
   border-color: var(--red-primary);
+}
+
+/* Pre-Workout Lineup Overview (Drag Reorder + Bank Swap) */
+.lineup-overview-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.lineup-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.lineup-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--white);
+}
+
+.lineup-sub {
+  margin: 3px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.lineup-count-pill {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.lineup-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 2px;
+}
+
+.lineup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.lineup-row.is-dragging {
+  border-color: var(--red-primary);
+  background: rgba(239, 35, 60, 0.12);
+  transform: scale(1.01);
+}
+
+.lineup-row.is-done {
+  border-color: rgba(239, 35, 60, 0.35);
+}
+
+.lineup-drag-handle {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 4px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.lineup-drag-handle:active {
+  cursor: grabbing;
+  color: var(--red-primary);
+}
+
+.lineup-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--white);
+  flex-shrink: 0;
+}
+
+.lineup-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lineup-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lineup-ex-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.25;
+}
+
+.lineup-sub-tag,
+.lineup-done-tag,
+.lineup-skip-tag {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+
+.lineup-sub-tag,
+.lineup-done-tag {
+  background: var(--red-soft);
+  color: var(--red-bright);
+  border: 1px solid var(--red-border);
+}
+
+.lineup-skip-tag {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+.lineup-ex-meta {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.lineup-swap-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 9px;
+  color: var(--white);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lineup-swap-btn:hover {
+  border-color: var(--red-primary);
+  color: var(--red-primary);
+}
+
+.lineup-begin-cta {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--red-primary);
+  border: none;
+  border-radius: 12px;
+  padding: 13px 16px;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(239, 35, 60, 0.35);
+}
+
+/* Shared Swap Modal + Bank Search */
+.lineup-swap-sheet {
+  position: fixed;
+  inset: 12px;
+  z-index: 60;
+  max-width: 520px;
+  margin: auto;
+  max-height: calc(100dvh - 24px);
+}
+
+.bank-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.bank-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.bank-search-input {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 9px 32px 9px 32px;
+  color: var(--white);
+  font-size: 0.84rem;
+}
+
+.bank-search-input:focus {
+  outline: none;
+  border-color: var(--red-primary);
+}
+
+.bank-search-clear {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.bank-section-lbl {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--red-primary);
+  padding: 4px 2px 2px;
+}
+
+.bank-empty-msg {
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }

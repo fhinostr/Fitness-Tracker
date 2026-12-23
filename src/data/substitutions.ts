@@ -1,4 +1,8 @@
-import { ExercisePrescription, ExerciseSubstitution } from '../types/workout';
+import {
+  DayWorkout,
+  ExercisePrescription,
+  ExerciseSubstitution,
+} from '../types/workout';
 
 export interface SubstituteOption extends ExerciseSubstitution {
   reason: string;
@@ -603,4 +607,106 @@ export function getSubstituteOptions(
       reason: 'Free-weight alternative',
     },
   ];
+}
+
+const BANK_SUBSTITUTION_CATALOG: ExerciseSubstitution[] = [
+  { name: '2s Paused Dumbbell Flat Press', recommendedWorkingLbs: 75, unitHint: 'each DB' },
+  { name: 'Spoto Press (1-Inch Off Chest Pause)', recommendedWorkingLbs: 185, unitHint: 'barbell' },
+  { name: 'Larsen Paused Bench Press (Feet Up)', recommendedWorkingLbs: 165, unitHint: 'barbell' },
+  { name: 'Swiss / Football Bar Speed Bench', recommendedWorkingLbs: 155, unitHint: 'neutral bar' },
+  { name: 'Explosive Dumbbell Flat Bench Press', recommendedWorkingLbs: 70, unitHint: 'each DB' },
+  { name: 'Smith Machine Dynamic Speed Press', recommendedWorkingLbs: 165, unitHint: 'machine' },
+  { name: 'Neutral-Grip Dumbbell Press', recommendedWorkingLbs: 75, unitHint: 'each DB' },
+  { name: 'Weighted Tricep Dips', recommendedWorkingLbs: 35, unitHint: 'belt/BW+' },
+  { name: 'JM Press / Smith Close-Grip Press', recommendedWorkingLbs: 145, unitHint: 'barbell/smith' },
+  { name: 'Dumbbell Flat Bench Press', recommendedWorkingLbs: 75, unitHint: 'each DB' },
+  { name: 'Plate-Loaded Chest Press Machine', recommendedWorkingLbs: 180, unitHint: 'total plates' },
+  { name: 'Floor Barbell Press', recommendedWorkingLbs: 175, unitHint: 'barbell' },
+  { name: 'Incline Dumbbell Press (30°)', recommendedWorkingLbs: 65, unitHint: 'each DB' },
+  { name: 'Plate-Loaded Incline Chest Press', recommendedWorkingLbs: 160, unitHint: 'total plates' },
+  { name: 'Smith Machine Incline Press', recommendedWorkingLbs: 155, unitHint: 'machine' },
+  { name: 'Low-to-High Cable Incline Press', recommendedWorkingLbs: 40, unitHint: 'each side' },
+  { name: 'Machine Shoulder Press', recommendedWorkingLbs: 115, unitHint: 'machine' },
+  { name: 'Seated Barbell Overhead Press', recommendedWorkingLbs: 115, unitHint: 'barbell' },
+  { name: 'Landmine Single-Arm Press', recommendedWorkingLbs: 70, unitHint: 'plate load' },
+  { name: 'Cable Single-Arm Lateral Raise', recommendedWorkingLbs: 15, unitHint: 'each side' },
+  { name: 'Machine Lateral Raise', recommendedWorkingLbs: 65, unitHint: 'machine' },
+  { name: 'Chest-Supported Incline Lateral Raise', recommendedWorkingLbs: 20, unitHint: 'each DB' },
+  { name: 'Reverse Pec-Deck Rear Delt Fly', recommendedWorkingLbs: 110, unitHint: 'machine' },
+  { name: 'Chest-Supported DB Rear Delt Flyes', recommendedWorkingLbs: 20, unitHint: 'each DB' },
+  { name: 'Cross-Cable Rear Delt Pulls', recommendedWorkingLbs: 15, unitHint: 'each side' },
+  { name: 'Pec-Deck Machine Fly', recommendedWorkingLbs: 130, unitHint: 'machine' },
+  { name: 'Seated Cable Chest Flyes', recommendedWorkingLbs: 35, unitHint: 'each side' },
+  { name: 'Flat Bench Dumbbell Flyes', recommendedWorkingLbs: 35, unitHint: 'each DB' },
+  { name: 'EZ-Bar Skullcrushers', recommendedWorkingLbs: 75, unitHint: 'EZ-bar' },
+  { name: 'Cable Rope Tricep Pushdowns', recommendedWorkingLbs: 60, unitHint: 'cable' },
+  { name: 'Seated Dumbbell Overhead Extension', recommendedWorkingLbs: 55, unitHint: 'dumbbell' },
+  { name: 'Dip Machine Pressdown', recommendedWorkingLbs: 150, unitHint: 'machine' },
+  { name: 'Heavy Neutral-Grip Lat Pulldown', recommendedWorkingLbs: 150, unitHint: 'cable' },
+  { name: 'Weighted Chin-Ups (Supinated)', recommendedWorkingLbs: 25, unitHint: 'belt/BW+' },
+  { name: 'Plate-Loaded High Row Machine', recommendedWorkingLbs: 160, unitHint: 'total plates' },
+  { name: 'Close Neutral-Grip Mag Pulldown', recommendedWorkingLbs: 140, unitHint: 'cable' },
+  { name: 'Single-Arm Kneeling Cable Pulldown', recommendedWorkingLbs: 65, unitHint: 'each side' },
+  { name: 'Assisted / Bodyweight Pull-Ups', recommendedWorkingLbs: null, unitHint: 'bodyweight' },
+  { name: 'Chest-Supported T-Bar / Machine Row', recommendedWorkingLbs: 115, unitHint: 'plates/machine' },
+  { name: 'Seated Neutral-Grip Cable Row', recommendedWorkingLbs: 140, unitHint: 'cable' },
+  { name: 'Single-Arm Dumbbell Bench Row', recommendedWorkingLbs: 75, unitHint: 'each DB' },
+  { name: 'Bent-Over Barbell Pendlay Row', recommendedWorkingLbs: 155, unitHint: 'barbell' },
+  { name: 'EZ-Bar Preacher Curls', recommendedWorkingLbs: 65, unitHint: 'EZ-bar' },
+  { name: 'Standing Dumbbell Hammer Curls', recommendedWorkingLbs: 35, unitHint: 'each DB' },
+  { name: 'Bayesian Cable Curls', recommendedWorkingLbs: 30, unitHint: 'each side' },
+  { name: 'Seated Hamstring Curl Machine', recommendedWorkingLbs: 120, unitHint: 'machine' },
+  { name: 'Dumbbell Romanian Deadlifts (RDL)', recommendedWorkingLbs: 75, unitHint: 'each DB' },
+  { name: '45° Back/Glute-Ham Extension', recommendedWorkingLbs: 35, unitHint: 'plate held' },
+  { name: 'Single-Leg Extension Machine', recommendedWorkingLbs: 65, unitHint: 'each leg' },
+  { name: 'Heel-Elevated Goblet Squat', recommendedWorkingLbs: 70, unitHint: 'dumbbell' },
+  { name: 'Sissy Squat / Belt Squat', recommendedWorkingLbs: 90, unitHint: 'belt/BW' },
+  { name: '45° Leg Press Machine', recommendedWorkingLbs: 360, unitHint: 'sled plates' },
+  { name: 'Pendulum Squat Machine', recommendedWorkingLbs: 180, unitHint: 'plates' },
+  { name: 'Barbell Front / High-Bar Squat', recommendedWorkingLbs: 185, unitHint: 'barbell' },
+  { name: 'Dumbbell Walking Lunges', recommendedWorkingLbs: 45, unitHint: 'each DB' },
+  { name: 'Single-Leg Press', recommendedWorkingLbs: 160, unitHint: 'sled plates' },
+  { name: 'Goblet Reverse Lunges', recommendedWorkingLbs: 55, unitHint: 'dumbbell' },
+  { name: 'Barbell Hip Thrust', recommendedWorkingLbs: 225, unitHint: 'barbell' },
+  { name: 'Smith Machine Hip Thrust', recommendedWorkingLbs: 205, unitHint: 'machine' },
+  { name: 'Heavy Cable Pull-Throughs', recommendedWorkingLbs: 90, unitHint: 'cable' },
+  { name: 'Leg Press Toe-Press Calf Raises', recommendedWorkingLbs: 270, unitHint: 'sled plates' },
+  { name: 'Seated Calf Raise Machine', recommendedWorkingLbs: 115, unitHint: 'plates' },
+  { name: 'Smith Machine Standing Calf Raise', recommendedWorkingLbs: 185, unitHint: 'machine' },
+  { name: 'Banded Lateral Monster Walks', recommendedWorkingLbs: null, unitHint: 'band' },
+  { name: 'Cable Glute Kickbacks', recommendedWorkingLbs: 25, unitHint: 'each leg' },
+  { name: 'Single-Leg Glute Bridge', recommendedWorkingLbs: null, unitHint: 'bodyweight' },
+  { name: 'Dumbbell Floor Press', recommendedWorkingLbs: 70, unitHint: 'each DB' },
+  { name: 'Incline / Decline Push-Ups', recommendedWorkingLbs: null, unitHint: 'bodyweight' },
+  { name: 'Close-Grip Tempo Push-Ups', recommendedWorkingLbs: null, unitHint: 'bodyweight' },
+];
+
+/**
+ * Returns the full deduplicated bank of exercises from all program days and substitute variations.
+ */
+export function getAllExerciseBank(allDays: DayWorkout[]): ExerciseSubstitution[] {
+  const map = new Map<string, ExerciseSubstitution>();
+
+  for (const day of allDays) {
+    for (const ex of day.exercises) {
+      if (ex.category === 'recovery') continue;
+      const key = ex.name.trim().toLowerCase();
+      if (!map.has(key)) {
+        const firstWorking = ex.sets.find((s) => !s.is_warmup) ?? ex.sets[0];
+        map.set(key, {
+          name: ex.name.trim(),
+          recommendedWorkingLbs: firstWorking?.target_weight_lbs ?? null,
+        });
+      }
+    }
+  }
+
+  for (const item of BANK_SUBSTITUTION_CATALOG) {
+    const key = item.name.trim().toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, item);
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
 }

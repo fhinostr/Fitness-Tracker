@@ -4,14 +4,20 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  GripVertical,
   HeartPulse,
+  Play,
   RotateCcw,
+  Search,
   SkipForward,
   SlidersHorizontal,
   Timer,
   X,
 } from 'lucide-react';
-import { getSubstituteOptions } from '../data/substitutions';
+import {
+  getAllExerciseBank,
+  getSubstituteOptions,
+} from '../data/substitutions';
 import {
   CardioPrescription,
   CardioVerification,
@@ -35,6 +41,7 @@ interface SingleWorkoutPlayerProps {
   weekdayLabel: string;
   exercisesState: Record<string, ExerciseVerification>;
   substitutionsState: Record<string, ExerciseSubstitution>;
+  exerciseOrdersState?: Record<string, string[]>;
   cardioState: Record<string, CardioVerification>;
   getRecommendedSetWeightLbs: (
     exercise: ExercisePrescription,
@@ -48,6 +55,7 @@ interface SingleWorkoutPlayerProps {
     exercise: ExercisePrescription,
     sub: ExerciseSubstitution | null
   ) => void;
+  onSetDayExerciseOrder?: (sessionId: string, orderedIds: string[]) => void;
   onCompleteExercise: (
     exercise: ExercisePrescription,
     overrides?: Record<number, { weightLbs?: number | null; reps?: number }>
@@ -185,10 +193,12 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   weekdayLabel,
   exercisesState,
   substitutionsState,
+  exerciseOrdersState,
   cardioState,
   getRecommendedSetWeightLbs,
   getDefaultSetState,
   onSetSubstitution,
+  onSetDayExerciseOrder,
   onCompleteExercise,
   onSkipExercise,
   onSkipCardio,
@@ -200,30 +210,48 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   onBackToHub,
   onOpenProgramSettings,
 }) => {
-  const hasCardio = Boolean(day.cardio);
-  const totalSteps = day.exercises.length + (hasCardio ? 1 : 0);
+  const orderedExercises = useMemo(() => {
+    const orderIds = exerciseOrdersState?.[day.session_id];
+    if (!orderIds || orderIds.length === 0) return day.exercises;
+    const rank = new Map<string, number>();
+    orderIds.forEach((id, idx) => rank.set(id, idx));
+    return [...day.exercises].sort((a, b) => {
+      const ra = rank.has(a.id) ? rank.get(a.id)! : 9999;
+      const rb = rank.has(b.id) ? rank.get(b.id)! : 9999;
+      return ra - rb;
+    });
+  }, [day.exercises, day.session_id, exerciseOrdersState]);
 
-  const findInitialStep = () => {
-    const firstPending = day.exercises.findIndex(
+  const hasCardio = Boolean(day.cardio);
+  const totalSteps = orderedExercises.length + (hasCardio ? 1 : 0);
+
+  const findInitialStep = (list = orderedExercises) => {
+    const firstPending = list.findIndex(
       (ex) =>
         !exercisesState[ex.id]?.verified && !exercisesState[ex.id]?.skipped
     );
     return firstPending >= 0 ? firstPending : 0;
   };
 
-  const [stepIndex, setStepIndex] = useState<number>(findInitialStep);
-  const [swapOpen, setSwapOpen] = useState<boolean>(false);
-  const [customSubName, setCustomSubName] = useState<string>('');
-  const [customSubWeight, setCustomSubWeight] = useState<string>('');
+  const [viewMode, setViewMode] = useState<'overview' | 'player'>('overview');
+  const [stepIndex, setStepIndex] = useState<number>(() => findInitialStep());
+  const [swapTargetExercise, setSwapTargetExercise] =
+    useState<ExercisePrescription | null>(null);
+  const [bankSearch, setBankSearch] = useState<string>('');
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
   const [summaryDurationMin, setSummaryDurationMin] = useState<number>(1);
   const [plateMode, setPlateMode] = useState<'+' | '-'>('+');
   const [focusedSetIndex, setFocusedSetIndex] = useState<number | null>(null);
   const sessionStartRef = useRef<number>(Date.now());
+  const lineupRowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const stepperBarRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    setViewMode('overview');
     setStepIndex(findInitialStep());
-    setSwapOpen(false);
+    setSwapTargetExercise(null);
+    setBankSearch('');
     setSummaryOpen(false);
     setFocusedSetIndex(null);
     sessionStartRef.current = Date.now();
@@ -231,16 +259,74 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   }, [day.session_id]);
 
   useEffect(() => {
-    setSwapOpen(false);
-    setCustomSubName('');
-    setCustomSubWeight('');
+    setSwapTargetExercise(null);
+    setBankSearch('');
     setFocusedSetIndex(null);
   }, [stepIndex]);
 
   const safeIndex = Math.min(Math.max(0, stepIndex), totalSteps - 1);
-  const isCardioStep = hasCardio && safeIndex === day.exercises.length;
-  const activeExercise = !isCardioStep ? day.exercises[safeIndex] : null;
+  const isCardioStep = hasCardio && safeIndex === orderedExercises.length;
+  const activeExercise = !isCardioStep ? orderedExercises[safeIndex] : null;
   const activeCardio = isCardioStep ? day.cardio! : null;
+
+  useEffect(() => {
+    if (viewMode !== 'player' || !stepperBarRef.current) return;
+    const activePill = stepperBarRef.current.querySelector(
+      '.step-dot-pill.active'
+    ) as HTMLElement | null;
+    if (activePill) {
+      activePill.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [safeIndex, viewMode]);
+
+  const moveExerciseOrder = (fromIdx: number, toIdx: number) => {
+    if (
+      fromIdx === toIdx ||
+      fromIdx < 0 ||
+      toIdx < 0 ||
+      fromIdx >= orderedExercises.length ||
+      toIdx >= orderedExercises.length
+    ) {
+      return;
+    }
+    const nextIds = orderedExercises.map((ex) => ex.id);
+    const [moved] = nextIds.splice(fromIdx, 1);
+    nextIds.splice(toIdx, 0, moved);
+    onSetDayExerciseOrder?.(day.session_id, nextIds);
+  };
+
+  useEffect(() => {
+    if (dragIndex === null) return;
+    const handlePointerMove = (e: PointerEvent) => {
+      const y = e.clientY;
+      for (let i = 0; i < lineupRowRefs.current.length; i++) {
+        if (i === dragIndex) continue;
+        const el = lineupRowRefs.current[i];
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const midY = rect.top + rect.height / 2;
+        if ((i < dragIndex && y < midY) || (i > dragIndex && y > midY)) {
+          moveExerciseOrder(dragIndex, i);
+          setDragIndex(i);
+          break;
+        }
+      }
+    };
+    const handlePointerUp = () => setDragIndex(null);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragIndex, orderedExercises]);
 
   const activeSub = activeExercise
     ? substitutionsState[activeExercise.id]
@@ -320,22 +406,31 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
     advanceOrFinish();
   };
 
-  const handleApplyCustomSub = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeExercise || !customSubName.trim()) return;
-    const parsedLbs = parseFloat(customSubWeight);
-    onSetSubstitution(activeExercise, {
-      name: customSubName.trim(),
-      recommendedWorkingLbs: Number.isNaN(parsedLbs) ? null : parsedLbs,
-    });
-    setSwapOpen(false);
-    setCustomSubName('');
-    setCustomSubWeight('');
-  };
+  const exerciseBank = useMemo(() => getAllExerciseBank(allDays), [allDays]);
 
-  const substituteOptions = activeExercise
-    ? getSubstituteOptions(activeExercise)
-    : [];
+  const swapSuggestedOptions = useMemo(
+    () => (swapTargetExercise ? getSubstituteOptions(swapTargetExercise) : []),
+    [swapTargetExercise]
+  );
+
+  const filteredBankOptions = useMemo(() => {
+    if (!swapTargetExercise) return [];
+    const q = bankSearch.trim().toLowerCase();
+    const suggestedNames = new Set(
+      swapSuggestedOptions.map((o) => o.name.toLowerCase())
+    );
+    return exerciseBank.filter((item) => {
+      if (suggestedNames.has(item.name.toLowerCase()) && !q) return false;
+      if (!q) return true;
+      return item.name.toLowerCase().includes(q);
+    });
+  }, [bankSearch, exerciseBank, swapSuggestedOptions, swapTargetExercise]);
+
+  const hasAnyLoggedProgress = orderedExercises.some(
+    (ex) =>
+      exercisesState[ex.id]?.verified ||
+      Object.values(exercisesState[ex.id]?.sets ?? {}).some((s) => s.completed)
+  );
 
   const activeProgression = useMemo(() => {
     if (!activeExercise) return null;
@@ -371,22 +466,299 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
     });
   }, [allDays, day, exercisesState, substitutionsState, summaryOpen]);
 
+  const renderSwapModal = () => {
+    if (!swapTargetExercise) return null;
+    const currentSub = substitutionsState[swapTargetExercise.id];
+    const q = bankSearch.trim().toLowerCase();
+    const matchingSuggested = q
+      ? swapSuggestedOptions.filter((o) =>
+          o.name.toLowerCase().includes(q)
+        )
+      : swapSuggestedOptions;
+
+    return (
+      <div className="substitute-overlay-sheet lineup-swap-sheet">
+        <div className="sub-overlay-header">
+          <span>SWAP FROM EXERCISE BANK</span>
+          <div className="sub-overlay-actions">
+            {currentSub && (
+              <button
+                type="button"
+                className="reset-sub-link"
+                onClick={() => {
+                  onSetSubstitution(swapTargetExercise, null);
+                  setSwapTargetExercise(null);
+                  setBankSearch('');
+                }}
+              >
+                <RotateCcw size={11} /> Reset Original
+              </button>
+            )}
+            <button
+              type="button"
+              className="sub-close-btn"
+              onClick={() => {
+                setSwapTargetExercise(null);
+                setBankSearch('');
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+
+        <div className="bank-search-wrap">
+          <Search size={14} className="bank-search-icon" />
+          <input
+            type="text"
+            value={bankSearch}
+            onChange={(e) => setBankSearch(e.target.value)}
+            placeholder="Look up exercise (e.g. plate, machine, press)..."
+            className="bank-search-input"
+            autoFocus
+          />
+          {bankSearch && (
+            <button
+              type="button"
+              className="bank-search-clear"
+              onClick={() => setBankSearch('')}
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        <div className="sub-options-scroll">
+          {matchingSuggested.length > 0 && (
+            <>
+              <div className="bank-section-lbl">SUGGESTED SWAPS</div>
+              {matchingSuggested.map((opt) => {
+                const isCurrentSub = currentSub?.name === opt.name;
+                return (
+                  <button
+                    key={`sug-${opt.name}`}
+                    type="button"
+                    className={`sub-option-btn sub-option-with-cartoon ${
+                      isCurrentSub ? 'selected' : ''
+                    }`}
+                    onClick={() => {
+                      onSetSubstitution(swapTargetExercise, {
+                        name: opt.name,
+                        recommendedWorkingLbs: opt.recommendedWorkingLbs,
+                        unitHint: opt.unitHint,
+                      });
+                      setSwapTargetExercise(null);
+                      setBankSearch('');
+                    }}
+                  >
+                    <div className="sub-opt-cartoon">
+                      <ExerciseVisual exerciseName={opt.name} compact />
+                    </div>
+                    <div className="sub-opt-main">
+                      <span className="sub-opt-name">{opt.name}</span>
+                      <span className="sub-opt-reason">{opt.reason}</span>
+                    </div>
+                    <span className="sub-opt-lbs">
+                      {opt.recommendedWorkingLbs != null
+                        ? formatRecWeight(opt.recommendedWorkingLbs, opt.name)
+                        : 'BW'}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          )}
+
+          {filteredBankOptions.length > 0 && (
+            <>
+              <div className="bank-section-lbl">EXERCISE BANK</div>
+              {filteredBankOptions.map((item) => {
+                const isCurrentSub = currentSub?.name === item.name;
+                return (
+                  <button
+                    key={`bank-${item.name}`}
+                    type="button"
+                    className={`sub-option-btn sub-option-with-cartoon ${
+                      isCurrentSub ? 'selected' : ''
+                    }`}
+                    onClick={() => {
+                      onSetSubstitution(swapTargetExercise, {
+                        name: item.name,
+                        recommendedWorkingLbs: item.recommendedWorkingLbs,
+                        unitHint: item.unitHint,
+                      });
+                      setSwapTargetExercise(null);
+                      setBankSearch('');
+                    }}
+                  >
+                    <div className="sub-opt-cartoon">
+                      <ExerciseVisual exerciseName={item.name} compact />
+                    </div>
+                    <div className="sub-opt-main">
+                      <span className="sub-opt-name">{item.name}</span>
+                      {item.unitHint && (
+                        <span className="sub-opt-reason">{item.unitHint}</span>
+                      )}
+                    </div>
+                    <span className="sub-opt-lbs">
+                      {item.recommendedWorkingLbs != null
+                        ? formatRecWeight(item.recommendedWorkingLbs, item.name)
+                        : 'BW'}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          )}
+
+          {matchingSuggested.length === 0 && filteredBankOptions.length === 0 && (
+            <div className="bank-empty-msg">
+              No exercises in the bank match &ldquo;{bankSearch}&rdquo;.
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  if (viewMode === 'overview') {
+    return (
+      <div className="player-wrap">
+        <div className="player-compact-bar">
+          <div className="player-session-row">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+              {onBackToHub && (
+                <button
+                  type="button"
+                  className="player-plan-btn"
+                  onClick={onBackToHub}
+                  title="Back to Workout Hub"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+              )}
+              <div className="player-session-tag">
+                W{day.week_number} · {weekdayLabel} · <strong>{day.title}</strong>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="player-plan-btn"
+              onClick={onOpenProgramSettings}
+              title="Change Protocol, Split, Week or Day"
+            >
+              <SlidersHorizontal size={12} />
+              <span>Plan</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="lineup-overview-card">
+          <div className="lineup-header">
+            <div>
+              <h2 className="lineup-title">WORKOUT LINEUP</h2>
+              <p className="lineup-sub">
+                Drag handles to reorder · Tap Swap to pick from exercise bank
+              </p>
+            </div>
+            <span className="lineup-count-pill">
+              {orderedExercises.length} exercises
+            </span>
+          </div>
+
+          <div className="lineup-list">
+            {orderedExercises.map((ex, idx) => {
+              const sub = substitutionsState[ex.id];
+              const exName = sub ? sub.name : ex.name;
+              const isDone = exercisesState[ex.id]?.verified ?? false;
+              const isSkipped = !isDone && (exercisesState[ex.id]?.skipped ?? false);
+              return (
+                <div
+                  key={ex.id}
+                  ref={(el) => {
+                    lineupRowRefs.current[idx] = el;
+                  }}
+                  className={`lineup-row ${dragIndex === idx ? 'is-dragging' : ''} ${
+                    isDone ? 'is-done' : ''
+                  }`}
+                >
+                  <button
+                    type="button"
+                    className="lineup-drag-handle"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      setDragIndex(idx);
+                    }}
+                    aria-label={`Reorder ${exName}`}
+                    title="Drag to reorder"
+                  >
+                    <GripVertical size={16} />
+                  </button>
+
+                  <span className="lineup-num">{idx + 1}</span>
+
+                  <div className="lineup-info">
+                    <div className="lineup-name-row">
+                      <span className="lineup-ex-name">{exName}</span>
+                      {sub && <span className="lineup-sub-tag">SWAPPED</span>}
+                      {isDone && <span className="lineup-done-tag">DONE</span>}
+                      {isSkipped && <span className="lineup-skip-tag">SKIPPED</span>}
+                    </div>
+                    <span className="lineup-ex-meta">
+                      {ex.sets_summary} · {ex.rest_display}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="lineup-swap-btn"
+                    onClick={() => {
+                      setBankSearch('');
+                      setSwapTargetExercise(ex);
+                    }}
+                  >
+                    <ArrowLeftRight size={13} />
+                    <span>Swap</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="lineup-begin-cta"
+            onClick={() => {
+              setStepIndex(findInitialStep(orderedExercises));
+              setViewMode('player');
+            }}
+          >
+            <Play size={16} fill="currentColor" />
+            <span>
+              {hasAnyLoggedProgress ? 'CONTINUE WORKOUT' : 'BEGIN WORKOUT'}
+            </span>
+          </button>
+        </div>
+
+        {renderSwapModal()}
+      </div>
+    );
+  }
+
   return (
     <div className="player-wrap">
       {/* Compact Session Strip + Stepper Dots */}
       <div className="player-compact-bar">
         <div className="player-session-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            {onBackToHub && (
-              <button
-                type="button"
-                className="player-plan-btn"
-                onClick={onBackToHub}
-                title="Back to Workout Overview"
-              >
-                <ChevronLeft size={13} />
-              </button>
-            )}
+            <button
+              type="button"
+              className="player-plan-btn"
+              onClick={() => setViewMode('overview')}
+              title="Back to Workout Lineup"
+            >
+              <ChevronLeft size={13} />
+            </button>
             <div className="player-session-tag">
               W{day.week_number} · {weekdayLabel} · <strong>{day.title}</strong>
             </div>
@@ -402,8 +774,8 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
           </button>
         </div>
 
-        <div className="stepper-pills-bar">
-          {day.exercises.map((ex, idx) => {
+        <div className="stepper-pills-bar" ref={stepperBarRef}>
+          {orderedExercises.map((ex, idx) => {
             const done = exercisesState[ex.id]?.verified ?? false;
             const skipped = !done && (exercisesState[ex.id]?.skipped ?? false);
             const active = idx === safeIndex;
@@ -437,7 +809,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                   ? 'skipped'
                   : ''
               }`}
-              onClick={() => setStepIndex(day.exercises.length)}
+              onClick={() => setStepIndex(orderedExercises.length)}
               title="Cardio"
             >
               {!cardioState[day.cardio.id]?.verified &&
@@ -458,108 +830,6 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
             exercisesState[activeExercise.id]?.verified ? 'is-verified' : ''
           }`}
         >
-          {/* OVERLAY SUBSTITUTE SHEET INSIDE CARD */}
-          {swapOpen && (
-            <div className="substitute-overlay-sheet">
-              <div className="sub-overlay-header">
-                <span>SUBSTITUTE EXERCISE</span>
-                <div className="sub-overlay-actions">
-                  {activeSub && (
-                    <button
-                      type="button"
-                      className="reset-sub-link"
-                      onClick={() => {
-                        onSetSubstitution(activeExercise, null);
-                        setSwapOpen(false);
-                      }}
-                    >
-                      <RotateCcw size={11} /> Reset Original
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="sub-close-btn"
-                    onClick={() => setSwapOpen(false)}
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="sub-options-scroll">
-                {substituteOptions.map((opt) => {
-                  const isCurrentSub = activeSub?.name === opt.name;
-                  return (
-                    <button
-                      key={opt.name}
-                      type="button"
-                      className={`sub-option-btn sub-option-with-cartoon ${
-                        isCurrentSub ? 'selected' : ''
-                      }`}
-                      onClick={() => {
-                        onSetSubstitution(activeExercise, {
-                          name: opt.name,
-                          recommendedWorkingLbs: opt.recommendedWorkingLbs,
-                          unitHint: opt.unitHint,
-                        });
-                        setSwapOpen(false);
-                      }}
-                    >
-                      <div className="sub-opt-cartoon">
-                        <ExerciseVisual exerciseName={opt.name} compact />
-                      </div>
-                      <div className="sub-opt-main">
-                        <span className="sub-opt-name">{opt.name}</span>
-                        <span className="sub-opt-reason">{opt.reason}</span>
-                      </div>
-                      <span className="sub-opt-lbs">
-                        {opt.recommendedWorkingLbs != null
-                          ? formatRecWeight(
-                              opt.recommendedWorkingLbs,
-                              opt.name
-                            )
-                          : 'BW'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <form
-                className="custom-sub-form"
-                onSubmit={handleApplyCustomSub}
-              >
-                {customSubName.trim() && (
-                  <div className="custom-sub-preview">
-                    <ExerciseVisual
-                      exerciseName={customSubName.trim()}
-                      compact
-                    />
-                  </div>
-                )}
-                <input
-                  type="text"
-                  placeholder="Custom exercise..."
-                  value={customSubName}
-                  onChange={(e) => setCustomSubName(e.target.value)}
-                  className="custom-sub-input"
-                />
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="2.5"
-                  placeholder="Rec lb"
-                  value={customSubWeight}
-                  onChange={(e) => setCustomSubWeight(e.target.value)}
-                  className="custom-sub-lbs-input"
-                />
-                <button type="submit" className="custom-sub-apply">
-                  Use
-                </button>
-              </form>
-            </div>
-          )}
-
           {/* TOP HERO: Animated Motion Graph + Exercise Title & Quick Pills */}
           <div className="focus-hero-split">
             <div className="focus-hero-visual">
@@ -570,7 +840,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
               <div className="focus-tags-bar">
                 <div className="focus-tags">
                   <span className="tag-step">
-                    {safeIndex + 1}/{day.exercises.length}
+                    {safeIndex + 1}/{orderedExercises.length}
                   </span>
                   {activeExercise.is_primary_bench && (
                     <span className="tag-red">BENCH</span>
@@ -589,7 +859,10 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                   <button
                     type="button"
                     className="swap-trigger-btn"
-                    onClick={() => setSwapOpen(true)}
+                    onClick={() => {
+                      setBankSearch('');
+                      setSwapTargetExercise(activeExercise);
+                    }}
                   >
                     <ArrowLeftRight size={12} />
                     <span>Swap</span>
@@ -1128,6 +1401,8 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
         }}
         onStay={() => setSummaryOpen(false)}
       />
+
+      {renderSwapModal()}
     </div>
   );
 };

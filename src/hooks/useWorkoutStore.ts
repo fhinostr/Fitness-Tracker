@@ -456,6 +456,19 @@ export function useWorkoutStore(activeAccount: UserAccount | null) {
     []
   );
 
+  const setDayExerciseOrder = useCallback(
+    (sessionId: string, orderedIds: string[]) => {
+      setState((prev) => ({
+        ...prev,
+        exerciseOrders: {
+          ...(prev.exerciseOrders ?? {}),
+          [sessionId]: orderedIds,
+        },
+      }));
+    },
+    []
+  );
+
   // Automatically verify/complete an exercise when the user hits Next / Finish
   const completeExercise = useCallback(
     (
@@ -1005,6 +1018,7 @@ export function useWorkoutStore(activeAccount: UserAccount | null) {
     getRecommendedSetWeightLbs,
     getDefaultSetState,
     setExerciseSubstitution,
+    setDayExerciseOrder,
     completeExercise,
     skipExercise,
     completeCardio,

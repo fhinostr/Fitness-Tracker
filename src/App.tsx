@@ -51,6 +51,7 @@ export const App: React.FC = () => {
     getRecommendedSetWeightLbs,
     getDefaultSetState,
     setExerciseSubstitution,
+    setDayExerciseOrder,
     completeExercise,
     skipExercise,
     completeCardio,
@@ -214,10 +215,12 @@ export const App: React.FC = () => {
               weekdayLabel={currentDayCal.weekdayShort}
               exercisesState={state.exercises}
               substitutionsState={state.substitutions}
+              exerciseOrdersState={state.exerciseOrders}
               cardioState={state.cardio}
               getRecommendedSetWeightLbs={getRecommendedSetWeightLbs}
               getDefaultSetState={getDefaultSetState}
               onSetSubstitution={setExerciseSubstitution}
+              onSetDayExerciseOrder={setDayExerciseOrder}
               onCompleteExercise={completeExercise}
               onSkipExercise={skipExercise}
               onUpdateSetField={updateSetField}
