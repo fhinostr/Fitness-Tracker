@@ -398,17 +398,16 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
         </div>
       </div>
 
-      {/* Feedback Comments Always Visible */}
+      {/* Big General Encouragement Comment (No raw numbers until "Show Progress" is tapped) */}
       {!showGraphs && (
-        <div className="pv-feedback-summary">
-          <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
-            <Dumbbell size={13} className="text-red" style={{ flexShrink: 0 }} />
-            <span>{workoutsSeries.calloutText}</span>
-          </div>
-          <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
-            <Flame size={13} className="text-red" style={{ flexShrink: 0 }} />
-            <span>{caloriesSeries.calloutText}</span>
-          </div>
+        <div className={`pv-general-callout ${pulseActive ? 'flash' : ''}`}>
+          {workoutsSeries.cumulativeTotal >= workoutsSeries.goalTarget &&
+          caloriesSeries.cumulativeTotal > 0
+            ? "You're firing on all cylinders—training and nutrition are both locked in. Keep crushing it!"
+            : workoutsSeries.cumulativeTotal > 0 ||
+              nutritionAdherence.today.logged
+            ? "You're building real momentum—every workout and meal logged moves you closer to your best self. Keep showing up!"
+            : "Stay locked in—small daily wins stack up faster than you think. Let's make today count!"}
         </div>
       )}
 
