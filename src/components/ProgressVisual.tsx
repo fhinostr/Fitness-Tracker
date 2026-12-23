@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   BarChart2,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Dumbbell,
   Flame,
   TrendingUp,
@@ -26,6 +25,7 @@ import {
 } from '../utils/progressSeries';
 
 interface ProgressVisualProps {
+  mode?: 'summary' | 'full';
   protocolId: ProtocolId;
   protocolTrack: ProtocolTrack;
   splitVariant: SplitVariant;
@@ -36,6 +36,7 @@ interface ProgressVisualProps {
   gamification: GamificationSummary;
   nutritionAdherence: NutritionAdherenceSummary;
   onOpenCalories: () => void;
+  onShowProgress?: () => void;
 }
 
 interface CumulativeChartBlockProps {
@@ -274,6 +275,7 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
 };
 
 export const ProgressVisual: React.FC<ProgressVisualProps> = ({
+  mode = 'full',
   protocolId,
   protocolTrack,
   splitVariant,
@@ -284,10 +286,11 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
   gamification,
   nutritionAdherence,
   onOpenCalories,
+  onShowProgress,
 }) => {
   const [timeframe, setTimeframe] = useState<ProgressTimeframe>('week');
-  const [showGraphs, setShowGraphs] = useState<boolean>(false);
   const [pulseActive, setPulseActive] = useState(false);
+  const isFull = mode === 'full';
 
   const workoutsSeries = useMemo(
     () =>
@@ -362,7 +365,7 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
           <span>Progress &amp; Streaks</span>
         </div>
 
-        {showGraphs && (
+        {isFull && (
           <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
             {(
               [
@@ -386,34 +389,37 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
         )}
       </div>
 
-      {/* Big General Encouragement Comment (No raw numbers until "Show Progress" is tapped) */}
-      {!showGraphs && (
-        <div className={`pv-general-callout ${pulseActive ? 'flash' : ''}`}>
-          {workoutsSeries.cumulativeTotal >= workoutsSeries.goalTarget &&
-          caloriesSeries.cumulativeTotal > 0
-            ? "You're firing on all cylinders—training and nutrition are both locked in. Keep crushing it!"
-            : workoutsSeries.cumulativeTotal > 0 ||
-              nutritionAdherence.today.logged
-            ? "You're building real momentum—every workout and meal logged moves you closer to your best self. Keep showing up!"
-            : "Stay locked in—small daily wins stack up faster than you think. Let's make today count!"}
-        </div>
+      {/* Overview Summary Mode: General Encouragement + Centered Red Pill "Show Progress" -> Progress Tab */}
+      {!isFull && (
+        <>
+          <div className={`pv-general-callout ${pulseActive ? 'flash' : ''}`}>
+            {workoutsSeries.cumulativeTotal >= workoutsSeries.goalTarget &&
+            caloriesSeries.cumulativeTotal > 0
+              ? "You're firing on all cylinders—training and nutrition are both locked in. Keep crushing it!"
+              : workoutsSeries.cumulativeTotal > 0 ||
+                nutritionAdherence.today.logged
+              ? "You're building real momentum—every workout and meal logged moves you closer to your best self. Keep showing up!"
+              : "Stay locked in—small daily wins stack up faster than you think. Let's make today count!"}
+          </div>
+
+          {onShowProgress && (
+            <div className="pv-show-progress-center">
+              <button
+                type="button"
+                className="show-progress-btn"
+                onClick={onShowProgress}
+              >
+                <BarChart2 size={15} />
+                <span>Show Progress</span>
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Centered Red Pill Show Progress Button */}
-      <div className="pv-show-progress-center">
-        <button
-          type="button"
-          className="show-progress-btn"
-          onClick={() => setShowGraphs((v) => !v)}
-        >
-          <BarChart2 size={15} />
-          <span>{showGraphs ? 'Hide Progress' : 'Show Progress'}</span>
-          {showGraphs ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-        </button>
-      </div>
-
-      {/* Expandable Stacked Graphs */}
-      {showGraphs && (
+      {/* Full Progress Tab Mode: Stacked Graphs + Specific Data Feedback */}
+      {isFull && (
         <>
           <CumulativeChartBlock
             metric="workouts"

@@ -2774,8 +2774,8 @@ textarea {
 
 .account-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
   padding: 4px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
@@ -5210,8 +5210,8 @@ textarea {
   bottom: 0;
   z-index: 60;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
   padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
   background: rgba(11, 11, 14, 0.94);
   backdrop-filter: blur(14px);

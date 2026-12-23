@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Smartphone,
   Timer,
+  TrendingUp,
   Users,
   Volume2,
   VolumeX,
@@ -20,6 +21,7 @@ import {
 import { ReinforcerOverlay } from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import { ProgramSettingsModal } from './components/ProgramSettingsModal';
+import { ProgressTab } from './components/ProgressTab';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
 import { SocialTab } from './components/SocialTab';
 import { WeeklyCheckInsModal } from './components/WeeklyCheckInsModal';
@@ -33,7 +35,7 @@ import { getDayCalendarLabel } from './utils/calendar';
 import { computeGamificationSummary } from './utils/gamification';
 import { computeNutritionAdherence } from './utils/nutritionMetrics';
 
-type ActiveTab = 'dashboard' | 'workout' | 'calories' | 'social';
+type ActiveTab = 'dashboard' | 'workout' | 'progress' | 'calories' | 'social';
 
 export const App: React.FC = () => {
   const {
@@ -287,6 +289,7 @@ export const App: React.FC = () => {
             }}
             onOpenCalories={() => setActiveTab('calories')}
             onOpenCheckIns={() => setCheckInsModalOpen(true)}
+            onShowProgress={() => setActiveTab('progress')}
           />
         ) : activeTab === 'workout' ? (
           isWorkoutSessionActive ? (
@@ -339,6 +342,23 @@ export const App: React.FC = () => {
               }}
             />
           )
+        ) : activeTab === 'progress' ? (
+          <ProgressTab
+            protocolId={state.protocolId}
+            protocolTrack={state.protocolTrack}
+            splitVariant={state.splitVariant}
+            selectedWeek={state.selectedWeek}
+            exercisesState={state.exercises}
+            nutritionState={nutritionStore.state}
+            todayContext={todayContext}
+            gamification={gamification}
+            nutritionAdherence={nutritionAdherence}
+            onSelectWeek={setSelectedWeek}
+            onSelectDay={setSelectedDay}
+            onOpenWorkout={() => setActiveTab('workout')}
+            onOpenCalories={() => setActiveTab('calories')}
+            onOpenCheckIns={() => setCheckInsModalOpen(true)}
+          />
         ) : activeTab === 'calories' ? (
           <CaloriesTab
             nutritionStore={nutritionStore}
@@ -357,7 +377,7 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Fixed Bottom Navigation Bar: Overview | Workout | Nutrition | Social */}
+      {/* Fixed Bottom Navigation Bar: Overview | Workout | Progress | Nutrition | Social */}
       <nav className="bottom-nav" aria-label="Main Navigation">
         <button
           type="button"
@@ -377,6 +397,14 @@ export const App: React.FC = () => {
             Workout ({currentDayProgress.verifiedRequired}/
             {currentDayProgress.totalRequired})
           </span>
+        </button>
+        <button
+          type="button"
+          className={`bottom-nav-btn ${activeTab === 'progress' ? 'active' : ''}`}
+          onClick={() => setActiveTab('progress')}
+        >
+          <TrendingUp size={18} />
+          <span>Progress</span>
         </button>
         <button
           type="button"

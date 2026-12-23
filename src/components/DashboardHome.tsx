@@ -54,6 +54,7 @@ interface DashboardHomeProps {
   onStartWorkout: () => void;
   onOpenCalories: () => void;
   onOpenCheckIns: () => void;
+  onShowProgress: () => void;
 }
 
 const SPLIT_LABELS: Record<SplitVariant, string> = {
@@ -108,6 +109,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
   onStartWorkout,
   onOpenCalories,
   onOpenCheckIns,
+  onShowProgress,
 }) => {
   const isBenchProtocol = protocolId === 'bench_275';
   const activeProtocolMeta =
@@ -192,8 +194,9 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         </button>
       </section>
 
-      {/* 2. PROGRESS FEEDBACK & EXPANDABLE GRAPHS */}
+      {/* 2. PROGRESS FEEDBACK SUMMARY + "SHOW PROGRESS" -> PROGRESS TAB */}
       <ProgressVisual
+        mode="summary"
         protocolId={protocolId}
         protocolTrack={protocolTrack}
         splitVariant={splitVariant}
@@ -204,6 +207,7 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
         gamification={gamification}
         nutritionAdherence={nutritionAdherence}
         onOpenCalories={onOpenCalories}
+        onShowProgress={onShowProgress}
       />
 
       {/* 3. WORKOUT GRID */}
