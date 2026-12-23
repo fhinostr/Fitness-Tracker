@@ -362,40 +362,28 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
           <span>Progress &amp; Streaks</span>
         </div>
 
-        <div className="pv-header-right">
-          {showGraphs && (
-            <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
-              {(
-                [
-                  { id: 'week', label: 'Week' },
-                  { id: 'month', label: 'Month' },
-                  { id: 'year', label: 'Year' },
-                ] as const
-              ).map((tf) => (
-                <button
-                  key={tf.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={timeframe === tf.id}
-                  className={`pv-toggle-btn ${timeframe === tf.id ? 'active' : ''}`}
-                  onClick={() => setTimeframe(tf.id)}
-                >
-                  {tf.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="show-progress-btn"
-            onClick={() => setShowGraphs((v) => !v)}
-          >
-            <BarChart2 size={14} />
-            <span>{showGraphs ? 'Hide Graphs' : 'Show Progress'}</span>
-            {showGraphs ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </button>
-        </div>
+        {showGraphs && (
+          <div className="pv-view-toggle" role="tablist" aria-label="Timeframe">
+            {(
+              [
+                { id: 'week', label: 'Week' },
+                { id: 'month', label: 'Month' },
+                { id: 'year', label: 'Year' },
+              ] as const
+            ).map((tf) => (
+              <button
+                key={tf.id}
+                type="button"
+                role="tab"
+                aria-selected={timeframe === tf.id}
+                className={`pv-toggle-btn ${timeframe === tf.id ? 'active' : ''}`}
+                onClick={() => setTimeframe(tf.id)}
+              >
+                {tf.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Big General Encouragement Comment (No raw numbers until "Show Progress" is tapped) */}
@@ -410,6 +398,19 @@ export const ProgressVisual: React.FC<ProgressVisualProps> = ({
             : "Stay locked in—small daily wins stack up faster than you think. Let's make today count!"}
         </div>
       )}
+
+      {/* Centered Red Pill Show Progress Button */}
+      <div className="pv-show-progress-center">
+        <button
+          type="button"
+          className="show-progress-btn"
+          onClick={() => setShowGraphs((v) => !v)}
+        >
+          <BarChart2 size={15} />
+          <span>{showGraphs ? 'Hide Progress' : 'Show Progress'}</span>
+          {showGraphs ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </button>
+      </div>
 
       {/* Expandable Stacked Graphs */}
       {showGraphs && (

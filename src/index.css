@@ -5783,23 +5783,32 @@ textarea {
   flex-wrap: wrap;
 }
 
+.pv-show-progress-center {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+
 .show-progress-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 20px;
   border-radius: 999px;
-  border: 1px solid rgba(239, 35, 60, 0.5);
-  background: rgba(239, 35, 60, 0.14);
+  border: none;
+  background: var(--red-primary);
   color: var(--white);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background 0.15s ease;
+  box-shadow: 0 6px 18px rgba(239, 35, 60, 0.36);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease;
 }
 
 .show-progress-btn:hover {
-  background: var(--red-primary);
+  background: var(--red-bright);
 }
 
 .pv-feedback-summary {
