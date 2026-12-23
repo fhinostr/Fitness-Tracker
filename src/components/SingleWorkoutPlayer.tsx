@@ -72,6 +72,80 @@ interface SingleWorkoutPlayerProps {
   onOpenProgramSettings: () => void;
 }
 
+function isPlateLoadedExercise(name: string): boolean {
+  const lower = name.toLowerCase();
+  if (lower.includes('plate')) return true;
+
+  const nonPlateKeywords = [
+    'dumbbell',
+    'db ',
+    'cable',
+    'band',
+    'bodyweight',
+    'push-up',
+    'pushup',
+    'pull-up',
+    'pullup',
+    'chin-up',
+    'dip',
+    'plank',
+    'crunch',
+    'kettlebell',
+    'goblet',
+    'pec deck',
+    'leg extension',
+    'leg curl',
+    'adductor',
+    'abductor',
+    'pulldown',
+    'face pull',
+    'lateral raise',
+    'tricep pushdown',
+    'rope ',
+  ];
+  if (nonPlateKeywords.some((kw) => lower.includes(kw))) {
+    return false;
+  }
+
+  const plateKeywords = [
+    'barbell',
+    'bench press',
+    'incline press',
+    'decline press',
+    'floor press',
+    'squat',
+    'hack',
+    'pendulum',
+    'leg press',
+    'deadlift',
+    'rdl',
+    'romanian',
+    'hip thrust',
+    'smith',
+    't-bar',
+    't bar',
+    'seal row',
+    'pendlay',
+    'meadows',
+    'ohp',
+    'overhead press',
+    'military press',
+    'push press',
+    'ez-bar',
+    'ez bar',
+    'skullcrusher',
+    'preacher',
+    'landmine',
+    'trap bar',
+    'shrug',
+    'calf',
+    'row',
+    'chest press',
+    'shoulder press',
+  ];
+  return plateKeywords.some((kw) => lower.includes(kw));
+}
+
 function formatRecWeight(lbs: number | null, exName: string): string {
   if (lbs === null) return 'BW';
   if (lbs === 0) return 'BW';
@@ -143,12 +217,15 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   const [customSubWeight, setCustomSubWeight] = useState<string>('');
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
   const [summaryDurationMin, setSummaryDurationMin] = useState<number>(1);
+  const [plateMode, setPlateMode] = useState<'+' | '-'>('+');
+  const [focusedSetIndex, setFocusedSetIndex] = useState<number | null>(null);
   const sessionStartRef = useRef<number>(Date.now());
 
   useEffect(() => {
     setStepIndex(findInitialStep());
     setSwapOpen(false);
     setSummaryOpen(false);
+    setFocusedSetIndex(null);
     sessionStartRef.current = Date.now();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day.session_id]);
@@ -157,6 +234,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
     setSwapOpen(false);
     setCustomSubName('');
     setCustomSubWeight('');
+    setFocusedSetIndex(null);
   }, [stepIndex]);
 
   const safeIndex = Math.min(Math.max(0, stepIndex), totalSteps - 1);
@@ -617,6 +695,139 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
           {/* AUTO-FITTING 4-COLUMN SET INPUT ROWS (Zero Per-Set Checkboxes!) */}
           {activeExercise.category !== 'recovery' ? (
             <div className="sets-flex-box">
+              {isPlateLoadedExercise(effectiveName) &&
+                activeExercise.sets.length > 0 && (() => {
+                  const targetSetObj =
+                    activeExercise.sets.find(
+                      (s) => s.set_index === focusedSetIndex
+                    ) ??
+                    activeExercise.sets.find((s) => !s.is_warmup) ??
+                    activeExercise.sets[0];
+
+                  const getCurrentWeightForSet = (sIdx: number): number => {
+                    const ver = exercisesState[activeExercise.id];
+                    const hasSaved = Boolean(ver?.sets?.[sIdx]);
+                    const staticRec = getRecommendedSetWeightLbs(
+                      activeExercise,
+                      sIdx
+                    );
+                    const setMeta = activeExercise.sets.find(
+                      (s) => s.set_index === sIdx
+                    );
+                    const recLbs =
+                      activeProgression?.lastSessionLabel &&
+                      activeProgression.recommendedWeightLbs !== undefined
+                        ? setMeta?.is_warmup
+                          ? activeProgression.recommendedWeightLbs &&
+                            activeProgression.recommendedWeightLbs > 0
+                            ? Math.round(
+                                (activeProgression.recommendedWeightLbs * 0.6) /
+                                  5
+                              ) * 5
+                            : staticRec
+                          : activeProgression.recommendedWeightLbs
+                        : staticRec;
+                    const defState = getDefaultSetState(activeExercise, sIdx);
+                    const savedVal = ver?.sets?.[sIdx]?.actual_weight_lbs ?? '';
+                    const rawStr =
+                      hasSaved && savedVal !== ''
+                        ? savedVal
+                        : recLbs != null
+                        ? String(recLbs)
+                        : defState.actual_weight_lbs;
+                    const parsed = parseFloat(rawStr);
+                    return Number.isFinite(parsed) ? parsed : 0;
+                  };
+
+                  const handleApplyPlate = (plateLbs: number) => {
+                    const current = getCurrentWeightForSet(
+                      targetSetObj.set_index
+                    );
+                    const delta = plateMode === '+' ? plateLbs : -plateLbs;
+                    const next = Math.max(
+                      0,
+                      Math.round((current + delta) * 10) / 10
+                    );
+                    onUpdateSetField(
+                      activeExercise,
+                      targetSetObj.set_index,
+                      'actual_weight_lbs',
+                      String(next)
+                    );
+                  };
+
+                  const cycleTargetSet = () => {
+                    const idx = activeExercise.sets.findIndex(
+                      (s) => s.set_index === targetSetObj.set_index
+                    );
+                    const nextSet =
+                      activeExercise.sets[
+                        (idx + 1) % activeExercise.sets.length
+                      ];
+                    if (nextSet) setFocusedSetIndex(nextSet.set_index);
+                  };
+
+                  return (
+                    <div
+                      className="plate-mod-bar"
+                      aria-label="Plate weight modifier"
+                    >
+                      <button
+                        type="button"
+                        className="plate-set-chip"
+                        onClick={cycleTargetSet}
+                        title="Tap to switch target set"
+                      >
+                        {shortSetLabel(
+                          targetSetObj.label,
+                          targetSetObj.set_index
+                        )}
+                      </button>
+
+                      <div
+                        className="plate-sign-group"
+                        role="group"
+                        aria-label="Add or subtract plate weight"
+                      >
+                        <button
+                          type="button"
+                          className={`plate-sign-btn ${
+                            plateMode === '+' ? 'active' : ''
+                          }`}
+                          onClick={() => setPlateMode('+')}
+                          aria-label="Add plate weight"
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          className={`plate-sign-btn ${
+                            plateMode === '-' ? 'active' : ''
+                          }`}
+                          onClick={() => setPlateMode('-')}
+                          aria-label="Subtract plate weight"
+                        >
+                          −
+                        </button>
+                      </div>
+
+                      <div className="plate-chips-group">
+                        {[5, 10, 25, 45].map((plate) => (
+                          <button
+                            key={plate}
+                            type="button"
+                            className="plate-chip-btn"
+                            onClick={() => handleApplyPlate(plate)}
+                          >
+                            {plateMode === '+' ? '+' : '−'}
+                            {plate}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
               <div className="sets-grid-head four-cols">
                 <span>SET</span>
                 <span>TARGET</span>
@@ -692,6 +903,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
                         placeholder={recLbs != null ? String(recLbs) : 'lbs'}
                         className="set-input-compact"
                         value={displayWeight}
+                        onFocus={() => setFocusedSetIndex(setRow.set_index)}
                         onChange={(e) =>
                           onUpdateSetField(
                             activeExercise,
