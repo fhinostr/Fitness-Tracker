@@ -93,8 +93,9 @@ function renderSmallBadgeIcon(key: AchievementBadge['iconKey']) {
 }
 
 function getShortWorkoutTitle(fullTitle: string): string {
-  const base = fullTitle.split(/\s+[·—-]\s+/)[0]?.trim() || fullTitle;
-  return base.replace(/\s+\d+$/, '').trim();
+  const cleaned = fullTitle.trim();
+  const firstWord = cleaned.split(/[\s·—\-/(:]+/)[0]?.trim();
+  return firstWord || cleaned;
 }
 
 export const DashboardHome: React.FC<DashboardHomeProps> = ({
