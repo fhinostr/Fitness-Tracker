@@ -3,21 +3,12 @@ import {
   Dumbbell,
   Flame,
   LayoutGrid,
-  RotateCcw,
-  Smartphone,
-  Timer,
   TrendingUp,
   Users,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { AccountModal } from './components/AccountModal';
 import { CaloriesTab } from './components/CaloriesTab';
 import { DashboardHome } from './components/DashboardHome';
-import {
-  BeforeInstallPromptEvent,
-  PhoneInstallModal,
-} from './components/PhoneInstallModal';
 import { ReinforcerOverlay } from './components/ReinforcerOverlay';
 import { ActiveTimer, RestTimerBar } from './components/RestTimerBar';
 import { ProgramSettingsModal } from './components/ProgramSettingsModal';
@@ -66,7 +57,6 @@ export const App: React.FC = () => {
     skipCardio,
     updateSetField,
     updateCardioField,
-    resetAllProgress,
     getDayProgress,
     getWeeklyProgressionAudit,
   } = useWorkoutStore(activeAccount);
@@ -77,31 +67,9 @@ export const App: React.FC = () => {
     useState<boolean>(false);
   const [workoutStartedAt, setWorkoutStartedAt] = useState<number | null>(null);
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
-  const [soundFxEnabled, setSoundFxEnabled] = useState<boolean>(true);
-  const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [accountModalOpen, setAccountModalOpen] = useState<boolean>(false);
   const [checkInsModalOpen, setCheckInsModalOpen] = useState<boolean>(false);
   const [programSettingsOpen, setProgramSettingsOpen] = useState<boolean>(false);
-  const [phoneModalOpen, setPhoneModalOpen] = useState<boolean>(false);
-  const [installPrompt, setInstallPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  const handleNativeInstall = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    await installPrompt.userChoice;
-    setInstallPrompt(null);
-    setPhoneModalOpen(false);
-  };
 
   const weekDays =
     state.protocolId === 'bench_275'
@@ -191,7 +159,7 @@ export const App: React.FC = () => {
             </h1>
           </div>
 
-          {/* Minimal Utility Icons */}
+          {/* Profile */}
           <div className="header-controls">
             <button
               type="button"
@@ -208,60 +176,6 @@ export const App: React.FC = () => {
                 {activeAccount ? activeAccount.name : 'Sign In'}
               </span>
             </button>
-
-            <button
-              type="button"
-              className={`icon-btn ${soundFxEnabled ? 'icon-btn-active' : ''}`}
-              onClick={() => setSoundFxEnabled((v) => !v)}
-              title={soundFxEnabled ? 'Reward Sound ON' : 'Reward Sound OFF'}
-            >
-              {soundFxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-            </button>
-
-            <button
-              type="button"
-              className={`icon-btn ${activeTimer ? 'icon-btn-active' : ''}`}
-              onClick={() =>
-                activeTimer
-                  ? setActiveTimer(null)
-                  : handleStartTimer(currentDay.title, 120)
-              }
-              title="Start / Dismiss 2m Rest Timer"
-            >
-              <Timer size={15} />
-            </button>
-
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setPhoneModalOpen(true)}
-              title="Install on Phone"
-            >
-              <Smartphone size={15} />
-            </button>
-
-            {confirmReset ? (
-              <button
-                type="button"
-                className="reset-confirm-btn"
-                onClick={() => {
-                  resetAllProgress();
-                  setConfirmReset(false);
-                }}
-                onBlur={() => setConfirmReset(false)}
-              >
-                Reset?
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setConfirmReset(true)}
-                title="Reset progress"
-              >
-                <RotateCcw size={15} />
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -427,19 +341,12 @@ export const App: React.FC = () => {
       <ReinforcerOverlay
         gamification={gamification}
         nutritionAdherence={nutritionAdherence}
-        soundEnabled={soundFxEnabled}
+        soundEnabled={true}
       />
 
       <RestTimerBar
         timer={activeTimer}
         onClose={() => setActiveTimer(null)}
-      />
-
-      <PhoneInstallModal
-        open={phoneModalOpen}
-        onClose={() => setPhoneModalOpen(false)}
-        installPrompt={installPrompt}
-        onTriggerNativeInstall={handleNativeInstall}
       />
 
       <AccountModal
