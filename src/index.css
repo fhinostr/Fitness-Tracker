@@ -5644,3 +5644,71 @@ textarea {
   align-items: center;
   gap: 8px;
 }
+
+/* =========================================================================
+   WORKOUT TAB PRE-WORKOUT HUB (SPLITS, PHASE, WEEK & SESSION LINEUP)
+   ========================================================================= */
+.workout-hub-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.workout-hub-objective {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.workout-hub-lineup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wh-lineup-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.wh-lineup-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(239, 35, 60, 0.16);
+  color: var(--red-primary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wh-lineup-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wh-lineup-sets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}

@@ -68,6 +68,7 @@ interface SingleWorkoutPlayerProps {
   ) => void;
   onStartRestTimer: (exerciseName: string, seconds: number) => void;
   onBackToDashboard: () => void;
+  onBackToHub?: () => void;
   onOpenProgramSettings: () => void;
 }
 
@@ -122,6 +123,7 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
   onUpdateCardioField,
   onStartRestTimer,
   onBackToDashboard,
+  onBackToHub,
   onOpenProgramSettings,
 }) => {
   const hasCardio = Boolean(day.cardio);
@@ -296,8 +298,20 @@ export const SingleWorkoutPlayer: React.FC<SingleWorkoutPlayerProps> = ({
       {/* Compact Session Strip + Stepper Dots */}
       <div className="player-compact-bar">
         <div className="player-session-row">
-          <div className="player-session-tag">
-            W{day.week_number} · {weekdayLabel} · <strong>{day.title}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            {onBackToHub && (
+              <button
+                type="button"
+                className="player-plan-btn"
+                onClick={onBackToHub}
+                title="Back to Workout Overview"
+              >
+                <ChevronLeft size={13} />
+              </button>
+            )}
+            <div className="player-session-tag">
+              W{day.week_number} · {weekdayLabel} · <strong>{day.title}</strong>
+            </div>
           </div>
           <button
             type="button"

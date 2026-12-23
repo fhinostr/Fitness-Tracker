@@ -23,6 +23,7 @@ import { ProgramSettingsModal } from './components/ProgramSettingsModal';
 import { SingleWorkoutPlayer } from './components/SingleWorkoutPlayer';
 import { SocialTab } from './components/SocialTab';
 import { WeeklyCheckInsModal } from './components/WeeklyCheckInsModal';
+import { WorkoutHub } from './components/WorkoutHub';
 import { getAllWeeksWorkouts, getWeekWorkouts } from './data/programData';
 import { getLibraryProtocolWeek } from './data/protocolsLibrary';
 import { useAuthStore } from './hooks/useAuthStore';
@@ -70,6 +71,8 @@ export const App: React.FC = () => {
 
   // Opens directly on the Dashboard!
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [isWorkoutSessionActive, setIsWorkoutSessionActive] =
+    useState<boolean>(false);
   const [workoutStartedAt, setWorkoutStartedAt] = useState<number | null>(null);
   const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
   const [soundFxEnabled, setSoundFxEnabled] = useState<boolean>(true);
@@ -165,8 +168,11 @@ export const App: React.FC = () => {
     };
   }, [activeTab]);
 
+  const shellMode =
+    activeTab === 'workout' && !isWorkoutSessionActive ? 'dashboard' : activeTab;
+
   return (
-    <div className={`app-shell mode-${activeTab}`}>
+    <div className={`app-shell mode-${shellMode}`}>
       {/* Ultra-Clean Top Header */}
       <header className="top-header">
         <div className="header-inner">
@@ -276,33 +282,63 @@ export const App: React.FC = () => {
             onSelectDay={setSelectedDay}
             onStartWorkout={() => {
               setWorkoutStartedAt(Date.now());
+              setIsWorkoutSessionActive(true);
               setActiveTab('workout');
             }}
             onOpenCalories={() => setActiveTab('calories')}
             onOpenCheckIns={() => setCheckInsModalOpen(true)}
           />
         ) : activeTab === 'workout' ? (
-          <SingleWorkoutPlayer
-            day={currentDay}
-            allDays={allProgramDays}
-            workoutStartedAt={workoutStartedAt}
-            weekdayLabel={currentDayCal.weekdayShort}
-            exercisesState={state.exercises}
-            substitutionsState={state.substitutions}
-            cardioState={state.cardio}
-            getRecommendedSetWeightLbs={getRecommendedSetWeightLbs}
-            getDefaultSetState={getDefaultSetState}
-            onSetSubstitution={setExerciseSubstitution}
-            onCompleteExercise={completeExercise}
-            onSkipExercise={skipExercise}
-            onUpdateSetField={updateSetField}
-            onCompleteCardio={completeCardio}
-            onSkipCardio={skipCardio}
-            onUpdateCardioField={updateCardioField}
-            onStartRestTimer={handleStartTimer}
-            onBackToDashboard={() => setActiveTab('dashboard')}
-            onOpenProgramSettings={() => setProgramSettingsOpen(true)}
-          />
+          isWorkoutSessionActive ? (
+            <SingleWorkoutPlayer
+              day={currentDay}
+              allDays={allProgramDays}
+              workoutStartedAt={workoutStartedAt}
+              weekdayLabel={currentDayCal.weekdayShort}
+              exercisesState={state.exercises}
+              substitutionsState={state.substitutions}
+              cardioState={state.cardio}
+              getRecommendedSetWeightLbs={getRecommendedSetWeightLbs}
+              getDefaultSetState={getDefaultSetState}
+              onSetSubstitution={setExerciseSubstitution}
+              onCompleteExercise={completeExercise}
+              onSkipExercise={skipExercise}
+              onUpdateSetField={updateSetField}
+              onCompleteCardio={completeCardio}
+              onSkipCardio={skipCardio}
+              onUpdateCardioField={updateCardioField}
+              onStartRestTimer={handleStartTimer}
+              onBackToDashboard={() => {
+                setIsWorkoutSessionActive(false);
+                setActiveTab('dashboard');
+              }}
+              onBackToHub={() => setIsWorkoutSessionActive(false)}
+              onOpenProgramSettings={() => setProgramSettingsOpen(true)}
+            />
+          ) : (
+            <WorkoutHub
+              protocolId={state.protocolId}
+              protocolTrack={state.protocolTrack}
+              splitVariant={state.splitVariant}
+              selectedWeek={state.selectedWeek}
+              weekDays={weekDays}
+              currentDay={currentDay}
+              currentDayProgress={currentDayProgress}
+              todayContext={todayContext}
+              progressionAudit={progressionAudit}
+              getDayProgress={getDayProgress}
+              onSelectProtocol={setProtocolId}
+              onSelectTrack={setProtocolTrack}
+              onSelectSplit={setSplitVariant}
+              onSelectWeek={setSelectedWeek}
+              onSelectDay={setSelectedDay}
+              onJumpToToday={jumpToToday}
+              onStartOrContinueWorkout={() => {
+                if (!workoutStartedAt) setWorkoutStartedAt(Date.now());
+                setIsWorkoutSessionActive(true);
+              }}
+            />
+          )
         ) : activeTab === 'calories' ? (
           <CaloriesTab
             nutritionStore={nutritionStore}
@@ -334,10 +370,7 @@ export const App: React.FC = () => {
         <button
           type="button"
           className={`bottom-nav-btn ${activeTab === 'workout' ? 'active' : ''}`}
-          onClick={() => {
-            if (!workoutStartedAt) setWorkoutStartedAt(Date.now());
-            setActiveTab('workout');
-          }}
+          onClick={() => setActiveTab('workout')}
         >
           <Dumbbell size={18} />
           <span>
