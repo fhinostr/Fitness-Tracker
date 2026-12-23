@@ -92,6 +92,11 @@ function renderSmallBadgeIcon(key: AchievementBadge['iconKey']) {
   }
 }
 
+function getShortWorkoutTitle(fullTitle: string): string {
+  const base = fullTitle.split(/\s+[·—-]\s+/)[0]?.trim() || fullTitle;
+  return base.replace(/\s+\d+$/, '').trim();
+}
+
 export const DashboardHome: React.FC<DashboardHomeProps> = ({
   protocolId,
   protocolTrack,
@@ -161,9 +166,10 @@ export const DashboardHome: React.FC<DashboardHomeProps> = ({
           )}
         </div>
 
-        <h2 className="och-title">{currentDay.title}</h2>
+        <h2 className="och-title">{getShortWorkoutTitle(currentDay.title)}</h2>
 
         <div className="och-meta-stack">
+          <span className="och-meta-line och-meta-sub">{currentDay.title}</span>
           <span className="och-meta-line">
             {isBenchProtocol ? `Week ${selectedWeek} · ` : ''}
             {splitText} · {phaseText}
