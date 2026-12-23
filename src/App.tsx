@@ -131,15 +131,15 @@ export const App: React.FC = () => {
     });
   };
 
+  const shellMode =
+    activeTab === 'workout' && !isWorkoutSessionActive ? 'dashboard' : activeTab;
+
   useEffect(() => {
-    document.body.setAttribute('data-tab', activeTab);
+    document.body.setAttribute('data-tab', shellMode);
     return () => {
       document.body.removeAttribute('data-tab');
     };
-  }, [activeTab]);
-
-  const shellMode =
-    activeTab === 'workout' && !isWorkoutSessionActive ? 'dashboard' : activeTab;
+  }, [shellMode]);
 
   return (
     <div className={`app-shell mode-${shellMode}`}>
