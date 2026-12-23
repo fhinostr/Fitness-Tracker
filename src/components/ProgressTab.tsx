@@ -98,26 +98,24 @@ export const ProgressTab: React.FC<ProgressTabProps> = ({
 
   return (
     <div className="dashboard-clean">
-      {/* Bold Hero Banner */}
-      <section className="dash-card tab-hero-banner">
-        <div className="thb-top-row">
-          <div className="oqb-chips">
-            <span className="oqb-pill red">PROGRESS &amp; STATS</span>
-            <span className="oqb-pill">
-              {gamification.completedDaysCount}/{gamification.totalProgramDays} Days
-            </span>
-          </div>
-          <span className="oqb-date">
-            {gamification.verifiedSetsCount} sets · {gamification.verifiedRepsCount} reps
+      {/* Centered Hero Banner */}
+      <section className="dash-card tab-hero-banner overview-centered-hero">
+        <div className="och-badges">
+          <span className="oqb-pill red">PROGRESS &amp; STATS</span>
+          <span className="oqb-pill">
+            {gamification.completedDaysCount}/{gamification.totalProgramDays} Days
           </span>
         </div>
-        <div className="thb-main-row">
-          <div>
-            <h2 className="thb-headline">YOUR PROGRESS</h2>
-            <p className="thb-sub">
-              Workouts hit, calorie goal consistency, check-ins &amp; milestones
-            </p>
-          </div>
+
+        <h2 className="och-title">PROGRESS</h2>
+
+        <div className="och-meta-stack">
+          <span className="och-meta-line och-meta-sub">
+            {gamification.verifiedSetsCount} sets · {gamification.verifiedRepsCount} reps logged
+          </span>
+          <span className="och-meta-line">
+            Workouts hit, calorie goal consistency, check-ins &amp; milestones
+          </span>
         </div>
       </section>
 

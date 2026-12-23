@@ -142,22 +142,22 @@ export const SocialTab: React.FC<SocialTabProps> = ({
 
   return (
     <div className="social-shell">
-      {/* Big Bold Hero Banner */}
-      <section className="dash-card tab-hero-banner">
-        <div className="thb-top-row">
-          <div className="oqb-chips">
-            <span className="oqb-pill red">COMMUNITY &amp; BUDDIES</span>
-            <span className="oqb-pill">{connectedCount} Connected</span>
-          </div>
-          <span className="oqb-date">{workoutStreakDays}d Workout Streak</span>
+      {/* Centered Hero Banner */}
+      <section className="dash-card tab-hero-banner overview-centered-hero">
+        <div className="och-badges">
+          <span className="oqb-pill red">COMMUNITY &amp; BUDDIES</span>
+          <span className="oqb-pill">{connectedCount} Connected</span>
         </div>
-        <div className="thb-main-row">
-          <div>
-            <h2 className="thb-headline">STAY ACCOUNTABLE</h2>
-            <p className="thb-sub">
-              Share your workout wins, meal inspo &amp; check in with buddies
-            </p>
-          </div>
+
+        <h2 className="och-title">SOCIAL</h2>
+
+        <div className="och-meta-stack">
+          <span className="och-meta-line och-meta-sub">
+            {workoutStreakDays}d Workout Streak
+          </span>
+          <span className="och-meta-line">
+            Share your workout wins, meal inspo &amp; check in with buddies
+          </span>
         </div>
       </section>
 

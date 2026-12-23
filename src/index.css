@@ -6469,3 +6469,15 @@ textarea {
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
+
+.pws-hero-centered .och-title {
+  margin: 4px 0 2px;
+  font-family: 'Barlow Condensed', var(--font-sans);
+  font-size: clamp(2.8rem, 11vw, 4rem);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--white);
+}

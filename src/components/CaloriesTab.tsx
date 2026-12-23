@@ -157,39 +157,38 @@ export const CaloriesTab: React.FC<CaloriesTabProps> = ({
 
   return (
     <div className="calories-shell">
-      {/* Big Bold Hero Banner */}
-      <section className="dash-card tab-hero-banner">
-        <div className="thb-top-row">
-          <div className="oqb-chips">
-            <span className="oqb-pill red">DAILY NUTRITION</span>
-            <span className="oqb-pill">{formatDateDisplay(selectedDateIso)}</span>
-          </div>
-          <span className="oqb-date">
+      {/* Centered Hero Banner */}
+      <section className="dash-card tab-hero-banner overview-centered-hero">
+        <div className="och-badges">
+          <span className="oqb-pill red">DAILY NUTRITION</span>
+          <span className="oqb-pill">{formatDateDisplay(selectedDateIso)}</span>
+        </div>
+
+        <h2 className="och-title">
+          {Math.abs(totals.remainingCalories).toLocaleString()} KCAL{' '}
+          {totals.remainingCalories >= 0 ? 'LEFT' : 'OVER'}
+        </h2>
+
+        <div className="och-meta-stack">
+          <span className="och-meta-line och-meta-sub">
             {totals.foodCalories.toLocaleString()} / {effectiveGoal.toLocaleString()} kcal
           </span>
+          <span className="och-meta-line">
+            Protein {totals.protein}g / {targetProteinG}g · Carbs {totals.carbs}g · Fat {totals.fat}g
+          </span>
         </div>
-        <div className="thb-main-row">
-          <div>
-            <h2 className="thb-headline">
-              {Math.abs(totals.remainingCalories).toLocaleString()} KCAL{' '}
-              {totals.remainingCalories >= 0 ? 'LEFT' : 'OVER'}
-            </h2>
-            <p className="thb-sub">
-              Protein {totals.protein}g / {targetProteinG}g · Carbs {totals.carbs}g · Fat {totals.fat}g
-            </p>
-          </div>
-          <button
-            type="button"
-            className="primary-workout-cta"
-            onClick={() => {
-              setFoodModalTab('search');
-              setFoodModalMeal('lunch');
-            }}
-          >
-            <Plus size={18} />
-            <span>LOG FOOD</span>
-          </button>
-        </div>
+
+        <button
+          type="button"
+          className="primary-workout-cta och-cta"
+          onClick={() => {
+            setFoodModalTab('search');
+            setFoodModalMeal('lunch');
+          }}
+        >
+          <Plus size={18} />
+          <span>LOG FOOD</span>
+        </button>
       </section>
 
       {/* Top Sub-Navigation & Date Switcher */}

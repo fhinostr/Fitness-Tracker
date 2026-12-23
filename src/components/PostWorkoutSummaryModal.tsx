@@ -14,6 +14,7 @@ import {
   ExerciseVerification,
 } from '../types/workout';
 import { WorkoutMilestoneHighlight } from '../utils/autoProgression';
+import { getShortWorkoutTitle } from '../utils/workoutTitle';
 
 interface PostWorkoutSummaryModalProps {
   open: boolean;
@@ -92,10 +93,13 @@ export const PostWorkoutSummaryModal: React.FC<PostWorkoutSummaryModalProps> = (
             <CheckCircle2 size={28} />
           </div>
           <span className="eyebrow-red">SESSION COMPLETE</span>
-          <h3>{day.title}</h3>
-          <p className="pws-subtitle">
-            {exerciseRows.length} exercises logged · Great work today
-          </p>
+          <h3 className="och-title">{getShortWorkoutTitle(day.title)}</h3>
+          <div className="och-meta-stack">
+            <span className="och-meta-line och-meta-sub">{day.title}</span>
+            <span className="och-meta-line">
+              {exerciseRows.length} exercises logged · Great work today
+            </span>
+          </div>
         </div>
 
         {/* Clean 3-Stat KPI Grid */}

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { getPhaseForWeek } from '../data/programData';
 import { PROTOCOL_OPTIONS } from '../data/protocolsLibrary';
+import { getShortWorkoutTitle } from '../utils/workoutTitle';
 import { NutritionStoreState } from '../types/nutrition';
 import {
   DayWorkout,
@@ -90,12 +91,6 @@ function renderSmallBadgeIcon(key: AchievementBadge['iconKey']) {
     case 'star':
       return <Star size={15} />;
   }
-}
-
-function getShortWorkoutTitle(fullTitle: string): string {
-  const cleaned = fullTitle.trim();
-  const firstWord = cleaned.split(/[\s·—\-/(:]+/)[0]?.trim();
-  return firstWord || cleaned;
 }
 
 export const DashboardHome: React.FC<DashboardHomeProps> = ({
