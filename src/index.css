@@ -19,13 +19,13 @@
   --border-subtle: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.2);
 
-  --font-display: 'Syne', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: 'Barlow Condensed', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  --radius-xl: 18px;
-  --radius-lg: 14px;
-  --radius-md: 10px;
+  --radius-xl: 20px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
 }
 
 *,
@@ -5836,28 +5836,29 @@ textarea {
 }
 
 /* =========================================================================
-   MINIMALIST EDITORIAL TYPOGRAPHY (SYNE + DM SANS) & FLUID MOTION SYSTEM
+   ATHLETIC CONSUMER TYPOGRAPHY (PLUS JAKARTA SANS + BARLOW CONDENSED)
    ========================================================================= */
 .brand-title,
-.thb-headline,
 .callout-workout-title,
 .focus-exercise-name,
-.modal-header h3,
-.pws-hero-centered h3 {
-  font-family: var(--font-display);
+.modal-header h3 {
+  font-family: var(--font-sans);
   font-weight: 800;
   text-transform: none;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
 }
 
 .thb-headline {
-  font-size: 1.68rem;
-  line-height: 1.08;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.85rem;
+  line-height: 1.02;
+  letter-spacing: 0.02em;
 }
 
 .pv-general-callout {
   font-family: var(--font-sans);
-  font-size: 0.92rem;
+  font-size: 0.94rem;
   font-weight: 500;
   letter-spacing: -0.01em;
 }
@@ -6058,12 +6059,29 @@ textarea {
   }
 }
 
-/* Centered Overview Hero Banner */
+/* Centered Hero Banner (Consistent Across All Tabs) */
 .overview-centered-hero {
   align-items: center;
   text-align: center;
   gap: 10px;
-  padding: 20px 16px;
+  padding: 24px 18px;
+  border-radius: 22px;
+  background: radial-gradient(
+      120% 100% at 50% 0%,
+      rgba(239, 35, 60, 0.16) 0%,
+      rgba(17, 17, 21, 0.96) 62%
+    ),
+    var(--bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.overview-centered-hero.is-complete {
+  background: radial-gradient(
+      120% 100% at 50% 0%,
+      rgba(74, 222, 128, 0.16) 0%,
+      rgba(17, 17, 21, 0.96) 62%
+    ),
+    var(--bg-card);
 }
 
 .och-badges {
@@ -6071,12 +6089,23 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  flex-wrap: wrap;
+}
+
+.och-badges .oqb-pill,
+.och-badges .live-today-tag,
+.och-badges .live-done-tag {
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
 }
 
 .och-title {
   margin: 2px 0 0;
-  font-family: 'Barlow Condensed', var(--font-sans);
-  font-size: clamp(3.3rem, 13vw, 4.6rem);
+  font-family: var(--font-display);
+  font-size: clamp(3.1rem, 12vw, 4.3rem);
   font-weight: 800;
   line-height: 0.94;
   letter-spacing: 0.02em;
@@ -6089,19 +6118,30 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
 .och-meta-line {
-  font-size: 0.76rem;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
   font-weight: 500;
   color: #a1a1aa;
 }
 
 .och-meta-sub {
-  font-size: 0.82rem;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
   font-weight: 600;
-  color: #e4e4e7;
+  color: #f4f4f5;
+}
+
+.overview-centered-hero .primary-workout-cta {
+  border-radius: 999px;
+  padding: 13px 26px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
 }
 
 .och-cta {
@@ -6457,8 +6497,8 @@ textarea {
 
 .pws-hero-centered .och-title {
   margin: 4px 0 2px;
-  font-family: 'Barlow Condensed', var(--font-sans);
-  font-size: clamp(2.8rem, 11vw, 4rem);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 11.5vw, 4.1rem);
   font-weight: 800;
   line-height: 0.94;
   letter-spacing: 0.02em;
