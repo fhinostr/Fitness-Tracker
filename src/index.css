@@ -2255,35 +2255,20 @@ textarea {
 }
 
 /* =========================================================================
-   PHONE LOCKED VIEWPORT RULES (Workout View = Strictly 1 Screen, No Scroll!)
+   PHONE WORKOUT VIEW RULES (Crisp Non-Squishing Layout on Mobile)
    ========================================================================= */
 @media (max-width: 768px) {
-  html:has(body[data-tab='workout']),
-  body[data-tab='workout'] {
-    height: 100dvh;
-    max-height: 100dvh;
-    overflow: hidden !important;
-    overscroll-behavior: none;
-  }
-
   .app-shell.mode-workout {
-    height: 100dvh;
-    max-height: 100dvh;
-    overflow: hidden;
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   /* Keep header on ONE compact row in Workout mode */
   .app-shell.mode-workout .header-inner {
     flex-wrap: nowrap;
-    padding: 8px 10px;
-    gap: 6px;
-  }
-
-  .app-shell.mode-workout .brand-title {
-    display: none;
+    padding: 8px 12px;
+    gap: 8px;
   }
 
   .app-shell.mode-workout .brand-logo {
@@ -2291,77 +2276,56 @@ textarea {
     height: 30px;
   }
 
-  .app-shell.mode-workout .main-tabs {
-    order: 0;
-    width: auto;
-    flex: 1;
-    padding: 3px;
-  }
-
-  .app-shell.mode-workout .main-tab {
-    padding: 6px 8px;
-    font-size: 0.77rem;
-    gap: 5px;
-  }
-
-  .app-shell.mode-workout .icon-btn {
-    width: 30px;
-    height: 30px;
-  }
-
-  /* Hide Account pill, Phone install & Reset buttons while actively in Workout view to save horizontal space */
-  .app-shell.mode-workout .header-controls .account-pill-btn,
-  .app-shell.mode-workout .header-controls .icon-btn:nth-child(4),
-  .app-shell.mode-workout .header-controls .icon-btn:nth-child(5) {
-    display: none;
-  }
-
   .app-shell.mode-workout .main-container {
     flex: 1;
-    min-height: 0;
     width: 100%;
-    padding: 6px 10px;
+    padding: 8px 12px calc(84px + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
-    overflow: hidden;
   }
 
   .app-shell.mode-workout .player-wrap {
     flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    overflow: hidden;
+    gap: 8px;
   }
 
   .player-compact-bar {
-    gap: 6px;
+    gap: 7px;
+    flex-shrink: 0;
   }
 
   .player-session-tag {
-    font-size: 0.74rem;
-    max-width: 44%;
+    font-size: 0.76rem;
+    max-width: none;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .player-compact-bar .step-dot-pill {
-    height: 26px;
-    min-width: 24px;
-    font-size: 0.7rem;
+    flex: 0 0 auto;
+    height: 28px;
+    min-width: 32px;
+    padding: 0 9px;
+    font-size: 0.72rem;
   }
 
   .app-shell.mode-workout .single-focus-card {
-    flex: 1;
-    min-height: 0;
-    padding: 10px;
-    gap: 7px;
-    justify-content: space-between;
+    padding: 12px;
+    gap: 9px;
+    overflow: visible;
   }
 
   /* Compact Side-by-Side Motion Visual + Title on Phone */
   .focus-hero-split {
-    grid-template-columns: 128px 1fr;
+    grid-template-columns: 116px 1fr;
     gap: 10px;
+    align-items: center;
+    flex-shrink: 0;
   }
 
   .focus-hero-visual .exercise-visual-frame {
@@ -2383,17 +2347,18 @@ textarea {
   }
 
   .focus-hero-meta {
-    gap: 4px;
+    gap: 5px;
+    min-width: 0;
   }
 
   .focus-hero-meta .focus-exercise-name {
     font-size: 1.05rem;
-    line-height: 1.15;
+    line-height: 1.18;
   }
 
   .swap-trigger-btn {
-    padding: 3px 8px;
-    font-size: 0.68rem;
+    padding: 4px 8px;
+    font-size: 0.7rem;
   }
 
   .quick-chip {
@@ -2402,24 +2367,43 @@ textarea {
   }
 
   .rec-ribbon {
-    padding: 5px 7px;
+    padding: 6px 8px;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .rec-ribbon-lbl {
-    font-size: 0.58rem;
+    font-size: 0.6rem;
   }
 
   .rec-mini-pill {
-    padding: 3px 3px;
+    padding: 4px 4px;
   }
 
   .rmp-set {
-    font-size: 0.54rem;
+    font-size: 0.56rem;
   }
 
   .rmp-lbs {
-    font-size: 0.66rem;
+    font-size: 0.68rem;
+  }
+
+  .sets-flex-box {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+
+  .sets-rows-stack {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .set-grid-row {
+    flex: 0 0 auto;
+    min-height: 38px;
+    max-height: none;
+    padding: 4px 6px;
   }
 
   .sets-grid-head,
@@ -2432,8 +2416,9 @@ textarea {
     font-size: 0.72rem;
   }
 
-  .player-bottom-controls {
-    margin-top: 0;
+  .player-bottom-controls,
+  .player-bottom-auto {
+    margin-top: 2px;
     gap: 7px;
     flex-shrink: 0;
   }
@@ -5209,7 +5194,7 @@ textarea {
 }
 
 .app-shell.mode-workout .main-container {
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-nav {
