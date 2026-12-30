@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bench275-pwa-v54';
+const CACHE_NAME = 'bench275-pwa-v55';
 const PRECACHE_URLS = [
   './',
   './index.html',
