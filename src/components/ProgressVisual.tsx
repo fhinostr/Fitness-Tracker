@@ -64,11 +64,11 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
   }, [timeframe]);
 
   const width = 620;
-  const height = 112;
-  const padL = 22;
-  const padR = 22;
-  const padT = 14;
-  const padB = 20;
+  const height = 215;
+  const padL = 26;
+  const padR = 26;
+  const padT = 22;
+  const padB = 28;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
 
@@ -115,18 +115,36 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
       : points.length - 1;
   const activePoint = points[activeIdx];
 
+  const latestVal = points[points.length - 1]?.cumulativeValue ?? 0;
+  const progressRatio = goalTarget > 0 ? latestVal / goalTarget : 1;
+  const reinforcerTier: 'hit' | 'near' | 'start' =
+    progressRatio >= 1 ? 'hit' : progressRatio >= 0.55 ? 'near' : 'start';
+  const tierColor =
+    reinforcerTier === 'hit'
+      ? '#4ade80'
+      : reinforcerTier === 'near'
+      ? '#fbbf24'
+      : '#ef233c';
+  const tierBadgeText =
+    reinforcerTier === 'hit'
+      ? 'ON TARGET ✓'
+      : reinforcerTier === 'near'
+      ? 'NEAR TARGET ⚡'
+      : 'BUILD MOMENTUM';
+  const progressPct = Math.min(100, Math.max(4, Math.round(progressRatio * 100)));
+
   return (
-    <div className="pv-stacked-block">
+    <div className={`pv-stacked-block tier-${reinforcerTier}`}>
       <div className="pv-block-head">
         <div
-          className="pv-block-title"
+          className={`pv-graph-title-pill tier-${reinforcerTier}`}
           onClick={onHeaderClick}
           style={onHeaderClick ? { cursor: 'pointer' } : undefined}
         >
           {metric === 'workouts' ? (
-            <Dumbbell size={14} className="text-red" />
+            <Dumbbell size={15} />
           ) : (
-            <Flame size={14} className="text-red" />
+            <Flame size={15} />
           )}
           <span>{title}</span>
         </div>
@@ -144,11 +162,26 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
         )}
       </div>
 
-      <div className={`pv-callout-line ${pulseActive ? 'flash' : ''}`}>
-        {calloutText}
+      <div
+        className={`pv-callout-line tier-${reinforcerTier} ${
+          pulseActive ? 'flash' : ''
+        }`}
+      >
+        <div className="pv-callout-top">
+          <span className={`pv-tier-badge tier-${reinforcerTier}`}>
+            {tierBadgeText}
+          </span>
+          <span className="pv-callout-msg">{calloutText}</span>
+        </div>
+        <div className="pv-callout-meter">
+          <div
+            className={`pv-callout-meter-fill tier-${reinforcerTier}`}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
       </div>
 
-      <div className="pv-svg-wrap">
+      <div className="pv-svg-wrap pv-svg-wrap-lg">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="pv-svg"
@@ -156,8 +189,8 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
         >
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ef233c" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#ef233c" stopOpacity="0.02" />
+              <stop offset="0%" stopColor={tierColor} stopOpacity="0.42" />
+              <stop offset="100%" stopColor={tierColor} stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -190,7 +223,7 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
               />
               <text
                 x={width - padR - 2}
-                y={Math.max(12, goalY - 6)}
+                y={Math.max(14, goalY - 7)}
                 textAnchor="end"
                 className="pv-goal-label"
               >
@@ -208,6 +241,7 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
             <path
               d={primaryPath}
               fill="none"
+              style={{ stroke: tierColor }}
               className="pv-primary-line pv-anim"
             />
           )}
@@ -226,11 +260,16 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
                 onClick={() => setHoveredIdx(idx)}
                 style={{ cursor: 'pointer' }}
               >
-                <circle cx={cx} cy={cy} r={14} fill="transparent" />
+                <circle cx={cx} cy={cy} r={16} fill="transparent" />
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={isActive ? 6.5 : steppedUp ? 5.5 : 4}
+                  r={isActive ? 8 : steppedUp ? 6.5 : 4.5}
+                  style={
+                    steppedUp || isLatest || isActive
+                      ? { fill: tierColor, stroke: '#070708' }
+                      : undefined
+                  }
                   className={`pv-dot ${steppedUp ? 'stepped' : 'flat'} ${
                     isLatest ? 'latest' : ''
                   } ${isActive ? 'active' : ''} ${

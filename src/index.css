@@ -6812,6 +6812,172 @@ textarea {
   transform: translateY(-4px) scale(1.2);
 }
 
+/* =========================================================================
+   PROGRESS TAB CONDITIONED REINFORCER UPGRADE (COLOR-CODED + BIGGER GRAPHS)
+   ========================================================================= */
+.pv-graph-title-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--white);
+  transition: transform 0.22s cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.pv-graph-title-pill.tier-hit {
+  background: rgba(74, 222, 128, 0.16);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #86efac;
+  box-shadow: 0 4px 16px rgba(74, 222, 128, 0.22);
+}
+
+.pv-graph-title-pill.tier-near {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.22);
+}
+
+.pv-graph-title-pill.tier-start {
+  background: rgba(239, 35, 60, 0.18);
+  border-color: rgba(239, 35, 60, 0.6);
+  color: #fda4af;
+  box-shadow: 0 4px 16px rgba(239, 35, 60, 0.25);
+}
+
+.pv-callout-line.tier-hit,
+.pv-callout-line.tier-near,
+.pv-callout-line.tier-start {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border-left: none;
+  border: 1px solid transparent;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.pv-callout-line.tier-hit {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(17, 24, 20, 0.92) 100%);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #dcfce7;
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.16);
+}
+
+.pv-callout-line.tier-near {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(24, 20, 14, 0.92) 100%);
+  border-color: rgba(251, 191, 36, 0.48);
+  color: #fef3c7;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.16);
+}
+
+.pv-callout-line.tier-start {
+  background: linear-gradient(135deg, rgba(239, 35, 60, 0.22) 0%, rgba(24, 14, 17, 0.92) 100%);
+  border-color: rgba(239, 35, 60, 0.48);
+  color: #ffe4e6;
+  box-shadow: 0 8px 24px rgba(239, 35, 60, 0.16);
+}
+
+.pv-callout-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pv-tier-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.pv-tier-badge.tier-hit {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.pv-tier-badge.tier-near {
+  background: #f59e0b;
+  color: #271503;
+}
+
+.pv-tier-badge.tier-start {
+  background: #ef233c;
+  color: #ffffff;
+}
+
+.pv-callout-msg {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.pv-callout-meter {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.pv-callout-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.65s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+
+.pv-callout-meter-fill.tier-hit {
+  background: linear-gradient(90deg, #22c55e, #86efac);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
+}
+
+.pv-callout-meter-fill.tier-near {
+  background: linear-gradient(90deg, #f59e0b, #fde68a);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+}
+
+.pv-callout-meter-fill.tier-start {
+  background: linear-gradient(90deg, #ef233c, #ff6b7d);
+  box-shadow: 0 0 12px rgba(239, 35, 60, 0.7);
+}
+
+.pv-svg-wrap-lg {
+  padding: 10px 6px 6px;
+  background: rgba(9, 9, 12, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+}
+
+.pv-svg-wrap-lg .pv-primary-line {
+  stroke-width: 3.6;
+}
+
+.pv-streaks-strip .hero-stat-box {
+  transition: transform 0.28s cubic-bezier(0.22, 1.28, 0.36, 1), border-color 0.22s ease, box-shadow 0.28s ease;
+}
+
+.pv-streaks-strip .hero-stat-box svg {
+  animation: iconFloatPulse 2.8s ease-in-out infinite;
+}
+
+.pv-streaks-strip .hero-stat-box:hover {
+  transform: translateY(-4px) scale(1.03);
+  border-color: rgba(239, 35, 60, 0.6);
+  box-shadow: 0 10px 26px rgba(239, 35, 60, 0.22);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scroll-reveal-pending {
     opacity: 1;
