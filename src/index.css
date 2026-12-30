@@ -6962,9 +6962,9 @@ textarea {
 
 .pv-svg-wrap-lg .pv-svg {
   max-height: none;
-  min-height: 185px;
+  min-height: 215px;
+  height: 220px;
   width: 100%;
-  height: auto;
 }
 
 .pv-svg-wrap-lg .pv-primary-line {

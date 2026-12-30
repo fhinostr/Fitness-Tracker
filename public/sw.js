@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bench275-pwa-v56';
+const CACHE_NAME = 'bench275-pwa-v57';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -33,8 +33,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  const isNav =
+    event.request.mode === 'navigate' ||
+    event.request.destination === 'document';
+
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, isNav ? { cache: 'no-store' } : undefined)
       .then((networkRes) => {
         if (networkRes && networkRes.status === 200) {
           const clone = networkRes.clone();
