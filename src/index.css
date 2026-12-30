@@ -6506,3 +6506,147 @@ textarea {
   text-align: center;
   color: var(--white);
 }
+
+/* =========================================================================
+   SCROLL REVEAL & INTERACTIVE HOVER / PRESS ANIMATIONS
+   ========================================================================= */
+.scroll-reveal-pending {
+  opacity: 0;
+  transform: translateY(20px) scale(0.985);
+}
+
+.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    border-color 0.25s ease,
+    box-shadow 0.28s ease;
+}
+
+/* Hero Banner Hover Glow + Sheen Sweep + Title Lift */
+.overview-centered-hero {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease,
+    box-shadow 0.32s ease;
+}
+
+.overview-centered-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.06) 48%,
+    rgba(239, 35, 60, 0.09) 52%,
+    transparent 75%
+  );
+  transform: translateX(-115%);
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.overview-centered-hero:hover {
+  transform: translateY(-3px) scale(1.006);
+  border-color: rgba(239, 35, 60, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 18px 40px rgba(239, 35, 60, 0.16),
+    0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+.overview-centered-hero:hover::after {
+  transform: translateX(115%);
+}
+
+.overview-centered-hero .och-title {
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.32s ease;
+}
+
+.overview-centered-hero:hover .och-title {
+  transform: scale(1.025);
+  text-shadow: 0 6px 24px rgba(239, 35, 60, 0.28);
+}
+
+/* Interactive Cards & Tiles Hover / Tap */
+.dash-card:hover,
+.mfp-equation-card:hover,
+.mfp-meal-card:hover,
+.mfp-water-card:hover,
+.social-post-card:hover,
+.pv-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 34px rgba(0, 0, 0, 0.55);
+}
+
+.dash-card:active,
+.mfp-meal-card:active,
+.pv-streak-box:active,
+.lineup-row:active {
+  transform: scale(0.988);
+}
+
+.pv-streak-box {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, background 0.22s ease;
+}
+
+.pv-streak-box:hover {
+  transform: translateY(-2px);
+  border-color: rgba(239, 35, 60, 0.45);
+  background: rgba(239, 35, 60, 0.08);
+}
+
+.primary-workout-cta,
+.pv-show-graphs-pill,
+.lineup-begin-cta {
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s ease,
+    background 0.2s ease;
+}
+
+.primary-workout-cta:hover,
+.pv-show-graphs-pill:hover,
+.lineup-begin-cta:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 28px rgba(239, 35, 60, 0.46);
+}
+
+.primary-workout-cta:active,
+.pv-show-graphs-pill:active,
+.lineup-begin-cta:active {
+  transform: scale(0.965);
+}
+
+.bottom-nav-btn svg {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bottom-nav-btn:hover svg,
+.bottom-nav-btn.active svg {
+  transform: translateY(-2px) scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal-pending {
+    opacity: 1;
+    transform: none;
+  }
+  .is-revealed,
+  .overview-centered-hero,
+  .overview-centered-hero::after,
+  .dash-card,
+  .pv-streak-box,
+  .primary-workout-cta {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -142,6 +142,55 @@ export const App: React.FC = () => {
     };
   }, [shellMode]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      return;
+    }
+    const selector =
+      '.main-container .dash-card, .main-container .mfp-equation-card, .main-container .mfp-meal-card, .main-container .mfp-water-card, .main-container .social-post-card, .main-container .pv-card';
+
+    let observer: IntersectionObserver | null = null;
+    const rafId = window.requestAnimationFrame(() => {
+      const targets = Array.from(
+        document.querySelectorAll<HTMLElement>(selector)
+      );
+      if (targets.length === 0) return;
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const el = entry.target as HTMLElement;
+              el.classList.remove('scroll-reveal-pending');
+              el.classList.add('is-revealed');
+              observer?.unobserve(el);
+            }
+          }
+        },
+        { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
+      );
+
+      const vh = window.innerHeight || 800;
+      targets.forEach((el, idx) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.95) {
+          el.classList.remove('scroll-reveal-pending');
+          el.classList.add('is-revealed');
+          el.style.setProperty('--reveal-delay', `${Math.min(idx, 5) * 45}ms`);
+        } else {
+          el.classList.remove('is-revealed');
+          el.classList.add('scroll-reveal-pending');
+          observer?.observe(el);
+        }
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [activeTab, isWorkoutSessionActive]);
+
   return (
     <div className={`app-shell mode-${shellMode}`}>
       {/* Ultra-Clean Top Header */}
