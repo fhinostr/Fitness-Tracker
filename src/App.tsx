@@ -173,10 +173,11 @@ export const App: React.FC = () => {
       const vh = window.innerHeight || 800;
       targets.forEach((el, idx) => {
         const rect = el.getBoundingClientRect();
-        if (rect.top < vh * 0.95) {
+        el.classList.remove('card-enter-stagger');
+        if (rect.top < vh * 0.96) {
           el.classList.remove('scroll-reveal-pending');
-          el.classList.add('is-revealed');
-          el.style.setProperty('--reveal-delay', `${Math.min(idx, 5) * 45}ms`);
+          el.classList.add('is-revealed', 'card-enter-stagger');
+          el.style.setProperty('--reveal-delay', `${Math.min(idx, 6) * 85}ms`);
         } else {
           el.classList.remove('is-revealed');
           el.classList.add('scroll-reveal-pending');

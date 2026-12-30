@@ -6508,32 +6508,63 @@ textarea {
 }
 
 /* =========================================================================
-   EYE-CATCHING SCROLL REVEAL & KINETIC HOVER / PRESS ANIMATIONS
+   10X KINETIC SCROLL REVEAL, LIVING HERO & DRAMATIC HOVER ANIMATIONS
    ========================================================================= */
+.main-container {
+  perspective: 1000px;
+}
+
 .scroll-reveal-pending {
   opacity: 0;
-  transform: translateY(34px) scale(0.95);
-  filter: blur(3px);
+  transform: translateY(72px) scale(0.88) rotateX(8deg);
+  filter: blur(6px);
 }
 
 .is-revealed {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateY(0) scale(1) rotateX(0deg);
   filter: blur(0);
   transition:
-    opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    transform 0.65s cubic-bezier(0.22, 1.18, 0.36, 1) var(--reveal-delay, 0ms),
-    filter 0.5s ease var(--reveal-delay, 0ms),
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.78s cubic-bezier(0.22, 1.28, 0.36, 1) var(--reveal-delay, 0ms),
+    filter 0.55s ease var(--reveal-delay, 0ms),
     border-color 0.25s ease,
     box-shadow 0.28s ease;
+}
+
+@keyframes cardEnterPop {
+  0% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.9) rotateX(6deg);
+    filter: blur(5px);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.015) rotateX(0deg);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0deg);
+    filter: blur(0);
+  }
+}
+
+.card-enter-stagger {
+  animation: cardEnterPop 0.72s cubic-bezier(0.22, 1.22, 0.36, 1) var(--reveal-delay, 0ms) both;
 }
 
 @keyframes titleKineticIn {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(1.08);
-    filter: blur(4px);
-    letter-spacing: 0.08em;
+    transform: translateY(22px) scale(1.22);
+    filter: blur(8px);
+    letter-spacing: 0.14em;
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-3px) scale(0.98);
+    filter: blur(0);
   }
   100% {
     opacity: 1;
@@ -6546,38 +6577,88 @@ textarea {
 @keyframes heroBorderGlow {
   0%,
   100% {
+    border-color: rgba(239, 35, 60, 0.28);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.09),
-      0 12px 32px rgba(239, 35, 60, 0.12),
-      0 8px 24px rgba(0, 0, 0, 0.5);
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 14px 36px rgba(239, 35, 60, 0.18),
+      0 8px 24px rgba(0, 0, 0, 0.55);
   }
   50% {
+    border-color: rgba(239, 35, 60, 0.65);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      0 16px 42px rgba(239, 35, 60, 0.24),
-      0 10px 28px rgba(0, 0, 0, 0.55);
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      0 20px 54px rgba(239, 35, 60, 0.36),
+      0 12px 30px rgba(0, 0, 0, 0.65);
+  }
+}
+
+@keyframes heroSpotlightOrbit {
+  0% {
+    transform: translate(-18%, -10%) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate(18%, 12%) scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-18%, -10%) scale(1);
+    opacity: 0.65;
   }
 }
 
 @keyframes ctaSheenSweep {
   0% {
-    transform: translateX(-130%) skewX(-18deg);
+    transform: translateX(-140%) skewX(-20deg);
   }
-  45%,
+  38%,
   100% {
-    transform: translateX(230%) skewX(-18deg);
+    transform: translateX(260%) skewX(-20deg);
   }
 }
 
-/* Hero Banner Kinetic Glow + Sheen Sweep + Title Slam */
+@keyframes ctaPulseRing {
+  0%,
+  100% {
+    box-shadow: 0 8px 24px rgba(239, 35, 60, 0.42), 0 0 0 0 rgba(239, 35, 60, 0.45);
+  }
+  50% {
+    box-shadow: 0 12px 34px rgba(239, 35, 60, 0.62), 0 0 0 7px rgba(239, 35, 60, 0);
+  }
+}
+
+@keyframes iconFloatPulse {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.12);
+  }
+}
+
+/* Hero Banner Living Glow + Spotlight + Dramatic Hover */
 .overview-centered-hero {
   position: relative;
   overflow: hidden;
-  animation: heroBorderGlow 4.5s ease-in-out infinite;
+  animation: heroBorderGlow 3.2s ease-in-out infinite;
   transition:
-    transform 0.34s cubic-bezier(0.22, 1.2, 0.36, 1),
-    border-color 0.28s ease,
+    transform 0.36s cubic-bezier(0.22, 1.32, 0.36, 1),
+    border-color 0.25s ease,
     box-shadow 0.32s ease;
+}
+
+.overview-centered-hero::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: 20%;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(239, 35, 60, 0.26) 0%, transparent 68%);
+  animation: heroSpotlightOrbit 5.5s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .overview-centered-hero::after {
@@ -6586,74 +6667,82 @@ textarea {
   inset: 0;
   background: linear-gradient(
     115deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.08) 46%,
-    rgba(239, 35, 60, 0.16) 52%,
-    transparent 78%
+    transparent 15%,
+    rgba(255, 255, 255, 0.14) 44%,
+    rgba(239, 35, 60, 0.28) 52%,
+    transparent 80%
   );
-  transform: translateX(-120%);
-  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateX(-130%);
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
 }
 
 .overview-centered-hero:hover {
-  transform: translateY(-5px) scale(1.012);
-  border-color: rgba(239, 35, 60, 0.58);
+  transform: translateY(-9px) scale(1.024);
+  border-color: rgba(239, 35, 60, 0.85);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-    0 22px 48px rgba(239, 35, 60, 0.28),
-    0 12px 30px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 28px 64px rgba(239, 35, 60, 0.4),
+    0 16px 36px rgba(0, 0, 0, 0.68);
 }
 
 .overview-centered-hero:hover::after {
-  transform: translateX(120%);
+  transform: translateX(130%);
 }
 
 .overview-centered-hero .och-title {
-  animation: titleKineticIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-  transition: transform 0.32s cubic-bezier(0.22, 1.2, 0.36, 1), text-shadow 0.32s ease;
+  animation: titleKineticIn 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1.32, 0.36, 1),
+    text-shadow 0.32s ease,
+    letter-spacing 0.32s ease;
 }
 
 .overview-centered-hero:hover .och-title {
-  transform: scale(1.04);
-  text-shadow: 0 8px 30px rgba(239, 35, 60, 0.42);
+  transform: scale(1.08);
+  letter-spacing: 0.045em;
+  text-shadow: 0 10px 38px rgba(239, 35, 60, 0.65), 0 0 18px rgba(255, 255, 255, 0.22);
 }
 
-/* Interactive Cards & Tiles Hover / Tap */
+/* Dramatic Interactive Cards & Tiles Hover / Tap */
 .dash-card:hover,
 .mfp-equation-card:hover,
 .mfp-meal-card:hover,
 .mfp-water-card:hover,
 .social-post-card:hover,
 .pv-card:hover {
-  transform: translateY(-5px) scale(1.008);
-  border-color: rgba(239, 35, 60, 0.36);
+  transform: translateY(-8px) scale(1.018);
+  border-color: rgba(239, 35, 60, 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 18px 38px rgba(239, 35, 60, 0.12),
-    0 12px 28px rgba(0, 0, 0, 0.58);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 22px 48px rgba(239, 35, 60, 0.2),
+    0 14px 32px rgba(0, 0, 0, 0.65);
 }
 
 .dash-card:active,
 .mfp-meal-card:active,
 .pv-streak-box:active,
 .lineup-row:active {
-  transform: scale(0.982);
+  transform: scale(0.965);
 }
 
 .pv-streak-box {
   transition:
-    transform 0.28s cubic-bezier(0.22, 1.2, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 1.3, 0.36, 1),
     border-color 0.22s ease,
     background 0.22s ease,
     box-shadow 0.28s ease;
 }
 
+.pv-streak-box svg {
+  animation: iconFloatPulse 2.8s ease-in-out infinite;
+}
+
 .pv-streak-box:hover {
-  transform: translateY(-4px) scale(1.02);
-  border-color: rgba(239, 35, 60, 0.55);
-  background: rgba(239, 35, 60, 0.11);
-  box-shadow: 0 10px 24px rgba(239, 35, 60, 0.2);
+  transform: translateY(-6px) scale(1.045);
+  border-color: rgba(239, 35, 60, 0.78);
+  background: rgba(239, 35, 60, 0.16);
+  box-shadow: 0 14px 32px rgba(239, 35, 60, 0.32);
 }
 
 .primary-workout-cta,
@@ -6661,8 +6750,9 @@ textarea {
 .lineup-begin-cta {
   position: relative;
   overflow: hidden;
+  animation: ctaPulseRing 2.6s ease-in-out infinite;
   transition:
-    transform 0.24s cubic-bezier(0.22, 1.2, 0.36, 1),
+    transform 0.26s cubic-bezier(0.22, 1.35, 0.36, 1),
     box-shadow 0.25s ease,
     background 0.2s ease;
 }
@@ -6674,38 +6764,52 @@ textarea {
   position: absolute;
   top: 0;
   left: 0;
-  width: 42%;
+  width: 48%;
   height: 100%;
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.26),
+    rgba(255, 255, 255, 0.42),
     transparent
   );
-  animation: ctaSheenSweep 4.2s ease-in-out infinite;
+  animation: ctaSheenSweep 2.6s ease-in-out infinite;
   pointer-events: none;
 }
 
 .primary-workout-cta:hover,
 .pv-show-graphs-pill:hover,
 .lineup-begin-cta:hover {
-  transform: translateY(-3px) scale(1.035);
-  box-shadow: 0 14px 32px rgba(239, 35, 60, 0.52);
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 18px 40px rgba(239, 35, 60, 0.68);
 }
 
 .primary-workout-cta:active,
 .pv-show-graphs-pill:active,
 .lineup-begin-cta:active {
-  transform: scale(0.955);
+  transform: scale(0.93);
+}
+
+.lineup-row,
+.set-grid-row,
+.plate-chip-btn,
+.step-dot-pill {
+  transition: transform 0.22s cubic-bezier(0.22, 1.28, 0.36, 1), border-color 0.2s ease, background 0.2s ease;
+}
+
+.lineup-row:hover,
+.plate-chip-btn:hover,
+.step-dot-pill:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: rgba(239, 35, 60, 0.55);
 }
 
 .bottom-nav-btn svg {
-  transition: transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1);
+  transition: transform 0.26s cubic-bezier(0.22, 1.35, 0.36, 1);
 }
 
 .bottom-nav-btn:hover svg,
 .bottom-nav-btn.active svg {
-  transform: translateY(-3px) scale(1.14);
+  transform: translateY(-4px) scale(1.2);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6715,14 +6819,19 @@ textarea {
     filter: none;
   }
   .is-revealed,
+  .card-enter-stagger,
   .overview-centered-hero,
+  .overview-centered-hero::before,
   .overview-centered-hero::after,
   .overview-centered-hero .och-title,
   .dash-card,
   .pv-streak-box,
+  .pv-streak-box svg,
   .primary-workout-cta,
   .primary-workout-cta::before,
+  .pv-show-graphs-pill,
   .pv-show-graphs-pill::before,
+  .lineup-begin-cta,
   .lineup-begin-cta::before {
     transition: none !important;
     animation: none !important;
