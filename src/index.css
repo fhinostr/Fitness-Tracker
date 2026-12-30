@@ -5278,7 +5278,7 @@ textarea {
 }
 
 .pv-svg {
-  max-height: 92px;
+  max-height: none;
 }
 
 .pv-streaks-strip {
@@ -6818,16 +6818,16 @@ textarea {
 .pv-graph-title-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
+  gap: 8px;
+  padding: 8px 16px;
   border-radius: 999px;
   font-family: var(--font-sans);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.09);
   color: var(--white);
   transition: transform 0.22s cubic-bezier(0.22, 1.28, 0.36, 1), box-shadow 0.22s ease;
 }
@@ -6954,10 +6954,17 @@ textarea {
 }
 
 .pv-svg-wrap-lg {
-  padding: 10px 6px 6px;
-  background: rgba(9, 9, 12, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  padding: 12px 8px 8px;
+  background: rgba(9, 9, 12, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+}
+
+.pv-svg-wrap-lg .pv-svg {
+  max-height: none;
+  min-height: 185px;
+  width: 100%;
+  height: auto;
 }
 
 .pv-svg-wrap-lg .pv-primary-line {

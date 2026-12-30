@@ -63,10 +63,10 @@ const CumulativeChartBlock: React.FC<CumulativeChartBlockProps> = ({
     setHoveredIdx(null);
   }, [timeframe]);
 
-  const width = 620;
-  const height = 215;
-  const padL = 26;
-  const padR = 26;
+  const width = 460;
+  const height = 220;
+  const padL = 22;
+  const padR = 22;
   const padT = 22;
   const padB = 28;
   const innerW = width - padL - padR;
